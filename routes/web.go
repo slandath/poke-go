@@ -8,8 +8,11 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/halloffame"
 	"app/handlers/sessions"
 	"app/handlers/sociallogin"
+	"app/handlers/teamenshrines"
+	"app/handlers/teams"
 	"app/handlers/welcome"
 )
 
@@ -24,6 +27,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	signedIn := route.Middleware(auth.Authenticate{})
 	signedIn.Post("/logout", sessions.Destroy).Name("logout")
+	signedIn.Get("/teams", teams.Index).Name("teams.index")
+	signedIn.Post("/teams", teams.Store).Name("teams.store")
+	signedIn.Delete("/teams/{name}", teams.Destroy).Name("teams.destroy")
+	signedIn.Post("/teams/enshrine", teamenshrines.Store).Name("teams.enshrine")
+	signedIn.Get("/hall-of-fame", halloffame.Index).Name("hall-of-fame.index")
+	signedIn.Delete("/hall-of-fame/{id}", halloffame.Destroy).Name("hall-of-fame.destroy")
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)

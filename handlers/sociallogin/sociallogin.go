@@ -40,7 +40,7 @@ func Callback(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return auth.RedirectIntended("/")
+	return auth.RedirectIntended("/teams")
 }
 
 func findOrCreateUser(ctx context.Context, profile *social.Profile) (*models.User, error) {

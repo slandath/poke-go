@@ -7,7 +7,9 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"time"
 
+	"go.laravel.com/cache"
 	"go.laravel.com/httpclient"
 )
 
@@ -55,6 +57,32 @@ type typePayload struct {
 
 type namedRef struct {
 	Name string `json:"name"`
+}
+
+type cachedLookup struct {
+	Pokemon Pokemon
+	Damage  DamageRelations
+}
+
+// LookupCached fetches a Pokemon through the cache so repeat views and
+// recommendations don't refetch PokeAPI.
+func LookupCached(ctx context.Context, baseURL, name string) (Pokemon, DamageRelations, error) {
+	query := strings.ToLower(strings.TrimSpace(name))
+
+	cached, err := cache.Remember(ctx, "pokeapi:pokemon:"+query, 24*time.Hour,
+		func(ctx context.Context) (cachedLookup, error) {
+			pokemon, damage, err := Lookup(ctx, baseURL, query)
+			if err != nil {
+				return cachedLookup{}, err
+			}
+
+			return cachedLookup{Pokemon: pokemon, Damage: damage}, nil
+		})
+	if err != nil {
+		return Pokemon{}, DamageRelations{}, err
+	}
+
+	return cached.Pokemon, cached.Damage, nil
 }
 
 // Lookup fetches a Pokemon by name with its merged damage relations.

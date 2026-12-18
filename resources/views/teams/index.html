@@ -1,0 +1,60 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<h1>Team — {{.Version}}</h1>
+
+<form method="GET" action="/teams">
+    <label for="version">Game</label>
+    <select id="version" name="version" onchange="this.form.submit()">
+        {{range .Versions}}
+        <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{.}}</option>
+        {{end}}
+    </select>
+</form>
+
+<h2>Add a Pokemon</h2>
+<form method="POST" action="/teams">
+    {{csrfField}}
+    <input type="hidden" name="version" value="{{.Version}}">
+    <label for="pokemon">Name</label>
+    <input id="pokemon" name="pokemon" type="text" required maxlength="100">
+    <button type="submit">Add</button>
+</form>
+
+<h2>Roster</h2>
+{{if .Members}}
+<ul>
+    {{range .Members}}
+    <li>
+        {{if .Sprites}}<img src="{{.Sprites}}" alt="{{.Name}}" width="72" height="72">{{end}}
+        <strong>{{.Name}}</strong>
+        <span>{{range .Types}}{{.}} {{end}}</span>
+        <details>
+            <summary>Match-ups</summary>
+            <p>Weak: {{range .DoubleDamageFrom}}{{.}}, {{end}}</p>
+            <p>Resistant: {{range .HalfDamageFrom}}{{.}}, {{end}}</p>
+            <p>Immune: {{range .NoDamageFrom}}{{.}}, {{end}}</p>
+        </details>
+        <form method="POST" action="/teams/{{.Name}}?version={{$.Version}}">
+            {{csrfField}}
+            {{methodField "DELETE"}}
+            <button type="submit">Remove</button>
+        </form>
+    </li>
+    {{end}}
+</ul>
+
+<h2>Enshrine this team</h2>
+<form method="POST" action="/teams/enshrine">
+    {{csrfField}}
+    <input type="hidden" name="version" value="{{.Version}}">
+    <label for="title">Title</label>
+    <input id="title" name="title" type="text" maxlength="100">
+    <label for="notes">Notes</label>
+    <textarea id="notes" name="notes" maxlength="2000"></textarea>
+    <button type="submit">Enshrine team</button>
+</form>
+{{else}}
+<p>Your {{.Version}} team is empty. Add your first Pokemon above.</p>
+{{end}}
+{{end}}

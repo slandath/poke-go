@@ -55,6 +55,7 @@ func TestLoggedInUsersLeaveTheLoginPage(t *testing.T) {
 	user := createUser(t, client, nil)
 
 	client.ActingAs(user).Get("/login").AssertRedirect("/")
+	client.ActingAs(user).Get("/").AssertRedirect("/teams")
 }
 
 func TestPeopleCanSignUpWithGitHub(t *testing.T) {
@@ -62,7 +63,7 @@ func TestPeopleCanSignUpWithGitHub(t *testing.T) {
 	github := client.FakeSocial(social.GitHub, githubProfile())
 
 	github.Get("/auth/github/redirect").AssertRedirect("https://social.fake/github/authorize")
-	github.Get("/auth/github/callback").AssertRedirect("/")
+	github.Get("/auth/github/callback").AssertRedirect("/teams")
 
 	client.Get("/").AssertOK().AssertSee("Ash Ketchum")
 	client.AssertDatabaseHas("users", db.Values{
@@ -76,7 +77,7 @@ func TestPeopleCanSignUpWithDiscord(t *testing.T) {
 	client := tests.New(t)
 	discord := client.FakeSocial("discord", discordProfile())
 
-	discord.Get("/auth/discord/callback").AssertRedirect("/")
+	discord.Get("/auth/discord/callback").AssertRedirect("/teams")
 
 	client.AssertDatabaseHas("users", db.Values{
 		"email":       "misty@example.com",
@@ -92,7 +93,7 @@ func TestSecondProviderLinksByVerifiedEmail(t *testing.T) {
 	})
 	github := client.FakeSocial(social.GitHub, githubProfile())
 
-	github.Get("/auth/github/callback").AssertRedirect("/")
+	github.Get("/auth/github/callback").AssertRedirect("/teams")
 
 	client.AssertDatabaseMissing("users", db.Values{"email": "ash@example.com", "id": existing.ID + 1})
 	client.AssertDatabaseHas("users", db.Values{
