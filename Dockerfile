@@ -44,4 +44,4 @@ EXPOSE 8000
 ENV SERVER_HOST=0.0.0.0 \
     SERVER_PORT=8000
 
-CMD ["sh", "-c", "exec ./app serve --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "./app migrate --force && exec ./app serve --host 0.0.0.0 --port ${PORT:-8000}"]
