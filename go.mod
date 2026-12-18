@@ -4,7 +4,11 @@ go 1.27
 
 ignore ./node_modules
 
-require go.laravel.com v0.4.0
+require (
+	github.com/yuin/goldmark v1.8.8
+	go.laravel.com v0.4.0
+	go.yaml.in/yaml/v3 v3.0.5
+)
 
 require (
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect

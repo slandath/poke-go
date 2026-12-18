@@ -1,0 +1,22 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<h1>Game guides</h1>
+<p>Walkthroughs and reference pages for playing through each game.</p>
+
+<nav class="guide-switcher" aria-label="Guide switcher">
+    <strong>Guides:</strong>
+    {{range .Guides}}
+    <a href="{{.URL}}">{{.Title}}</a>
+    {{end}}
+</nav>
+
+<ul class="guide-list">
+    {{range .Guides}}
+    <li>
+        <h2><a href="{{.URL}}">{{.Title}}</a></h2>
+        <p>{{.Summary}}</p>
+    </li>
+    {{end}}
+</ul>
+{{end}}

@@ -1,0 +1,59 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<nav class="guide-switcher" aria-label="Guide switcher">
+    <a href="/guides">All guides</a>
+    {{range .Switcher}}
+    <a href="{{.URL}}"{{if .Current}} aria-current="page"{{end}}>{{.Title}}</a>
+    {{end}}
+</nav>
+
+<div class="guide-layout">
+    <aside class="guide-sidebar" aria-label="Guide sections">
+        <p><a href="/guides/{{.GuideSlug}}"{{if .Home}} aria-current="page"{{end}}>Guide home</a></p>
+        {{range .Sidebar}}
+        <section>
+            <h2>{{.Title}}</h2>
+            <ul>
+                {{range .Pages}}
+                <li><a href="{{.URL}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a></li>
+                {{end}}
+            </ul>
+        </section>
+        {{end}}
+    </aside>
+
+    <article class="guide-content">
+        {{if .Home}}
+        <header class="guide-hero">
+            <h1>{{.HeroName}}</h1>
+            {{if .HeroText}}<p class="guide-hero-text">{{.HeroText}}</p>{{end}}
+            {{if .HeroTagline}}<p>{{.HeroTagline}}</p>{{end}}
+            {{if .Actions}}
+            <p class="guide-actions">
+                {{range .Actions}}
+                <a class="guide-action guide-action-{{.Theme}}" href="{{.URL}}">{{.Text}}</a>
+                {{end}}
+            </p>
+            {{end}}
+        </header>
+        {{if .Features}}
+        <ul class="guide-features">
+            {{range .Features}}
+            <li><strong>{{.Title}}</strong> — {{.Details}}</li>
+            {{end}}
+        </ul>
+        {{end}}
+        {{.Content}}
+        {{else}}
+        {{.Content}}
+        {{if or .Prev .Next}}
+        <nav class="guide-pagination" aria-label="Walkthrough navigation">
+            {{with .Prev}}<a href="{{.URL}}" rel="prev">← Previous: {{.Title}}</a>{{end}}
+            {{with .Next}}<a href="{{.URL}}" rel="next">Next: {{.Title}} →</a>{{end}}
+        </nav>
+        {{end}}
+        {{end}}
+    </article>
+</div>
+{{end}}

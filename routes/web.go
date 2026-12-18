@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/guides"
 	"app/handlers/halloffame"
 	"app/handlers/lookup"
 	"app/handlers/sessions"
@@ -20,6 +21,9 @@ import (
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", welcome.Show)
 	route.Get("/lookup", lookup.Index).Name("lookup.index")
+	route.Get("/guides", guides.Index).Name("guides.index")
+	route.Get("/guides/{guide}", guides.Show).Name("guides.show")
+	route.Get("/guides/{guide}/{page...}", guides.ShowPage).Name("guides.page")
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
