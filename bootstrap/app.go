@@ -3,16 +3,16 @@ package bootstrap
 import (
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
+	"go.laravel.com/auth/social"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
-	"go.laravel.com/inertia"
-	"go.laravel.com/web"
 
 	"app/commands"
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/handlers/sociallogin"
 	"app/jobs"
 	"app/listeners"
 	"app/models"
@@ -31,11 +31,6 @@ func Options() laravel.Options {
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			m.Web.Append(auth.Session[models.User]{})
-
-			m.Web.Append(inertia.Middleware{
-				Share:     share,
-				ErrorPage: "Error",
-			})
 		},
 		Views: resources.Views,
 
@@ -50,12 +45,18 @@ func Options() laravel.Options {
 		Jobs:      jobs.All,
 
 		Services: laravel.BuildServices(services.New),
-	}
-}
 
-func share(r *web.Request) (inertia.Props, error) {
-	return inertia.Props{
-		"name":   config.From(r).App.Name,
-		"status": r.Session().Get("status"),
-	}, nil
+		Register: func(app *laravel.Registrar) error {
+			app.SocialProvider("discord", social.OAuth2{
+				AuthorizeURL: "https://discord.com/oauth2/authorize",
+				TokenURL:     "https://discord.com/api/oauth2/token",
+				Scopes:       []string{"identify", "email"},
+				ClientID:     app.Env().String("DISCORD_CLIENT_ID", ""),
+				ClientSecret: app.Env().String("DISCORD_CLIENT_SECRET", ""),
+				User:         sociallogin.DiscordUser,
+			})
+
+			return nil
+		},
+	}
 }

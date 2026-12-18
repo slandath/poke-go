@@ -1,0 +1,12 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<h1>Poke-go</h1>
+<p>A companion tool for playing through Pokemon games: save your team, look up match-ups, and read game guides.</p>
+{{with user}}
+<p>Welcome, {{.Name}}.</p>
+<p><a href="/teams">View your teams</a></p>
+{{else}}
+<p><a href="/login">Log in with GitHub or Discord to save your team.</a></p>
+{{end}}
+{{end}}
