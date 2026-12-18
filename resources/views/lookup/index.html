@@ -1,0 +1,94 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<h1>Pokemon lookup — {{.Version}}</h1>
+
+<form method="GET" action="/lookup">
+    <label for="version">Game</label>
+    <select id="version" name="version" onchange="this.form.submit()">
+        {{range .Versions}}
+        <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{.}}</option>
+        {{end}}
+    </select>
+    <label for="name">Pokemon</label>
+    <input id="name" name="name" type="text" value="{{.Name}}" required maxlength="100">
+    <button type="submit">Look up</button>
+</form>
+
+{{if .Error}}
+<p role="alert">{{.Error}}</p>
+{{end}}
+
+{{with .Pokemon}}
+<article>
+    {{if .Sprites}}<img src="{{.Sprites}}" alt="{{.Name}}" width="96" height="96">{{end}}
+    <h2>{{.Name}}</h2>
+    <p>Types: {{range $i, $type := .Types}}{{if $i}}, {{end}}{{$type}}{{end}}</p>
+
+    <section>
+        <h3>Weak</h3>
+        {{if .Weaknesses}}
+        <ul>
+            {{range .Weaknesses}}<li>{{.}}</li>{{end}}
+        </ul>
+        {{else}}
+        <p>None</p>
+        {{end}}
+    </section>
+
+    <section>
+        <h3>Resistant</h3>
+        {{if .Resistances}}
+        <ul>
+            {{range .Resistances}}<li>{{.}}</li>{{end}}
+        </ul>
+        {{else}}
+        <p>None</p>
+        {{end}}
+    </section>
+
+    <section>
+        <h3>Immune</h3>
+        {{if .Immunities}}
+        <ul>
+            {{range .Immunities}}<li>{{.}}</li>{{end}}
+        </ul>
+        {{else}}
+        <p>None</p>
+        {{end}}
+    </section>
+</article>
+{{end}}
+
+{{if .Rankings}}
+<section aria-labelledby="team-recommendations">
+    <h2 id="team-recommendations">Team recommendations</h2>
+    <p>Using your {{.Version}} team against {{.OpponentName}} ({{range $i, $type := .OpponentTypes}}{{if $i}}, {{end}}{{$type}}{{end}}).</p>
+
+    <div class="recommendations">
+        {{range .Rankings}}
+        <section class="recommendation">
+            <h3>{{.Title}}</h3>
+            <p>Winner: <strong>{{.Winner.Name}}</strong></p>
+            <p>{{.Winner.Reason}}</p>
+            <ol>
+                {{range .Entries}}
+                <li><strong>{{.Name}}</strong> — {{.Reason}}</li>
+                {{end}}
+            </ol>
+        </section>
+        {{end}}
+    </div>
+</section>
+{{else if .NoTeamMessage}}
+<section>
+    <h2>Team recommendations</h2>
+    <p>{{.NoTeamMessage}}</p>
+</section>
+{{else if .RecommendationError}}
+<section>
+    <h2>Team recommendations</h2>
+    <p role="alert">{{.RecommendationError}}</p>
+</section>
+{{end}}
+{{end}}

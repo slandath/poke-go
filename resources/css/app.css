@@ -1,5 +1,17 @@
 @import 'tailwindcss';
 
+.recommendations {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+    .recommendations {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
 @source '../js';
 
 @source not '../../storage';

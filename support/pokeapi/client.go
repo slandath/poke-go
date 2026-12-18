@@ -17,6 +17,14 @@ import (
 // "Pokemon not found" behavior.
 var ErrNotFound = errors.New("pokemon not found")
 
+// ErrRateLimited reports that PokeAPI answered 429, so the caller should tell
+// the user to retry later instead of surfacing an error page.
+var ErrRateLimited = errors.New("pokeapi rate limited")
+
+// cacheTTL keeps PokeAPI pokemon and shared type payloads for a day. Failed
+// lookups are not cached because cache.Remember skips failed computations.
+const cacheTTL = 24 * time.Hour
+
 // BaseURL returns the PokeAPI root, overridable per environment (for example
 // to point staging or tests at a mock API).
 func BaseURL() string {
@@ -69,7 +77,7 @@ type cachedLookup struct {
 func LookupCached(ctx context.Context, baseURL, name string) (Pokemon, DamageRelations, error) {
 	query := strings.ToLower(strings.TrimSpace(name))
 
-	cached, err := cache.Remember(ctx, "pokeapi:pokemon:"+query, 24*time.Hour,
+	cached, err := cache.Remember(ctx, "pokeapi:pokemon:"+query, cacheTTL,
 		func(ctx context.Context) (cachedLookup, error) {
 			pokemon, damage, err := Lookup(ctx, baseURL, query)
 			if err != nil {
@@ -99,6 +107,9 @@ func Lookup(ctx context.Context, baseURL, name string) (Pokemon, DamageRelations
 
 	if res.Status == 404 {
 		return Pokemon{}, DamageRelations{}, ErrNotFound
+	}
+	if res.Status == 429 {
+		return Pokemon{}, DamageRelations{}, fmt.Errorf("pokeapi pokemon %s: status %d: %w", query, res.Status, ErrRateLimited)
 	}
 	if res.Status < 200 || res.Status > 299 {
 		return Pokemon{}, DamageRelations{}, fmt.Errorf("pokeapi pokemon %s: status %d", query, res.Status)
@@ -131,27 +142,49 @@ func damageForTypes(ctx context.Context, baseURL string, types []string) (Damage
 	all := make([]DamageRelations, 0, len(types))
 
 	for _, name := range types {
-		res, err := httpclient.Get(ctx, baseURL+"/type/"+url.PathEscape(name))
+		damage, err := typeDamageCached(ctx, baseURL, name)
 		if err != nil {
-			return DamageRelations{}, fmt.Errorf("pokeapi type %s: %w", name, err)
+			return DamageRelations{}, err
 		}
-		if res.Status < 200 || res.Status > 299 {
-			return DamageRelations{}, fmt.Errorf("pokeapi type %s: status %d", name, res.Status)
-		}
-
-		payload, err := res.JSON[typePayload]()
-		if err != nil {
-			return DamageRelations{}, fmt.Errorf("pokeapi type %s: %w", name, err)
-		}
-
-		all = append(all, DamageRelations{
-			DoubleDamageFrom: names(payload.DamageRelations.DoubleDamageFrom),
-			HalfDamageFrom:   names(payload.DamageRelations.HalfDamageFrom),
-			NoDamageFrom:     names(payload.DamageRelations.NoDamageFrom),
-		})
+		all = append(all, damage)
 	}
 
 	return MergeDamageRelations(all), nil
+}
+
+// typeDamageCached caches each type's raw damage relations separately so every
+// Pokemon sharing a type reuses one fetched payload.
+func typeDamageCached(ctx context.Context, baseURL, name string) (DamageRelations, error) {
+	query := strings.ToLower(strings.TrimSpace(name))
+
+	return cache.Remember(ctx, "pokeapi:type:"+query, cacheTTL,
+		func(ctx context.Context) (DamageRelations, error) {
+			return fetchTypeDamage(ctx, baseURL, query)
+		})
+}
+
+func fetchTypeDamage(ctx context.Context, baseURL, name string) (DamageRelations, error) {
+	res, err := httpclient.Get(ctx, baseURL+"/type/"+url.PathEscape(name))
+	if err != nil {
+		return DamageRelations{}, fmt.Errorf("pokeapi type %s: %w", name, err)
+	}
+	if res.Status == 429 {
+		return DamageRelations{}, fmt.Errorf("pokeapi type %s: status %d: %w", name, res.Status, ErrRateLimited)
+	}
+	if res.Status < 200 || res.Status > 299 {
+		return DamageRelations{}, fmt.Errorf("pokeapi type %s: status %d", name, res.Status)
+	}
+
+	payload, err := res.JSON[typePayload]()
+	if err != nil {
+		return DamageRelations{}, fmt.Errorf("pokeapi type %s: %w", name, err)
+	}
+
+	return DamageRelations{
+		DoubleDamageFrom: names(payload.DamageRelations.DoubleDamageFrom),
+		HalfDamageFrom:   names(payload.DamageRelations.HalfDamageFrom),
+		NoDamageFrom:     names(payload.DamageRelations.NoDamageFrom),
+	}, nil
 }
 
 func names(refs []namedRef) []string {
