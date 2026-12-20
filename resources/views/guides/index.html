@@ -1,22 +1,26 @@
 {{template "layout" .}}
 
 {{define "content"}}
-<h1>Game guides</h1>
-<p>Walkthroughs and reference pages for playing through each game.</p>
+<h1 class="h2">Game guides</h1>
+<p class="lead">Walkthroughs and reference pages for playing through each game.</p>
 
-<nav class="guide-switcher" aria-label="Guide switcher">
-    <strong>Guides:</strong>
+<nav class="guide-switcher nav nav-pills flex-wrap align-items-center gap-1 my-3" aria-label="Guide switcher">
+    <strong class="me-2">Guides:</strong>
     {{range .Guides}}
-    <a href="{{.URL}}">{{.Title}}</a>
+    <a href="{{.URL}}" class="nav-link">{{.Title}}</a>
     {{end}}
 </nav>
 
-<ul class="guide-list">
+<div class="row row-cols-1 row-cols-md-2 g-3">
     {{range .Guides}}
-    <li>
-        <h2><a href="{{.URL}}">{{.Title}}</a></h2>
-        <p>{{.Summary}}</p>
-    </li>
+    <div class="col">
+        <article class="card h-100">
+            <div class="card-body">
+                <h2 class="h4 card-title"><a class="text-decoration-none" href="{{.URL}}">{{.Title}}</a></h2>
+                <p class="card-text text-body-secondary mb-0">{{.Summary}}</p>
+            </div>
+        </article>
+    </div>
     {{end}}
-</ul>
+</div>
 {{end}}

@@ -1,34 +1,46 @@
 {{template "layout" .}}
 
 {{define "content"}}
-<h1>Hall of Fame</h1>
+<h1 class="h2 mb-3">Hall of Fame</h1>
 
-<form method="GET" action="/hall-of-fame">
-    <label for="version">Game</label>
-    <select id="version" name="version" onchange="this.form.submit()">
-        <option value="">All games</option>
-        {{range .Versions}}
-        <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{.}}</option>
-        {{end}}
-    </select>
+<form method="GET" action="/hall-of-fame" class="mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-auto">
+            <label for="version" class="form-label">Game</label>
+            <select id="version" name="version" class="form-select" onchange="this.form.submit()">
+                <option value="">All games</option>
+                {{range .Versions}}
+                <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{.}}</option>
+                {{end}}
+            </select>
+        </div>
+    </div>
 </form>
 
 {{if .Memorials}}
-{{range .Memorials}}
-<article>
-    <h2>{{if .Title}}{{.Title}}{{else}}Untitled{{end}} <small>({{.Version}}, {{.EnshrinedAt}})</small></h2>
-    {{if .Notes}}<p>{{.Notes}}</p>{{end}}
-    <ul>
-        {{range .Members}}<li>{{.}}</li>{{end}}
-    </ul>
-    <form method="POST" action="/hall-of-fame/{{.ID}}">
-        {{csrfField}}
-        {{methodField "DELETE"}}
-        <button type="submit">Delete memorial</button>
-    </form>
-</article>
-{{end}}
+<div class="row row-cols-1 row-cols-lg-2 g-3">
+    {{range .Memorials}}
+    <div class="col">
+        <article class="card h-100">
+            <div class="card-body">
+                <h2 class="h5 card-title">{{if .Title}}{{.Title}}{{else}}Untitled{{end}} <small class="text-body-secondary fw-normal">({{.Version}}, {{.EnshrinedAt}})</small></h2>
+                {{if .Notes}}<p class="card-text">{{.Notes}}</p>{{end}}
+                <ul class="list-inline mb-0">
+                    {{range .Members}}<li class="list-inline-item"><span class="badge text-bg-secondary">{{.}}</span></li>{{end}}
+                </ul>
+            </div>
+            <div class="card-footer bg-transparent d-flex justify-content-end">
+                <form method="POST" action="/hall-of-fame/{{.ID}}" onsubmit="return confirm('Delete this memorial?')">
+                    {{csrfField}}
+                    {{methodField "DELETE"}}
+                    <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash me-1" aria-hidden="true"></i>Delete memorial</button>
+                </form>
+            </div>
+        </article>
+    </div>
+    {{end}}
+</div>
 {{else}}
-<p>No enshrined teams yet. Beat a game, then enshrine your team.</p>
+<p class="text-body-secondary">No enshrined teams yet. Beat a game, then enshrine your team.</p>
 {{end}}
 {{end}}

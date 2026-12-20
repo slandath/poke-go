@@ -1,94 +1,126 @@
 {{template "layout" .}}
 
 {{define "content"}}
-<h1>Pokemon lookup — {{.Version}}</h1>
+<div class="d-flex flex-wrap align-items-baseline gap-2 mb-3">
+    <h1 class="h2 mb-0">Pokemon lookup</h1>
+    <span class="text-body-secondary">{{.Version}}</span>
+</div>
 
-<form method="GET" action="/lookup">
-    <label for="version">Game</label>
-    <select id="version" name="version" onchange="this.form.submit()">
-        {{range .Versions}}
-        <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{.}}</option>
-        {{end}}
-    </select>
-    <label for="name">Pokemon</label>
-    <input id="name" name="name" type="text" value="{{.Name}}" required maxlength="100">
-    <button type="submit">Look up</button>
+<form method="GET" action="/lookup" class="card card-body mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-12 col-sm-4 col-lg-3">
+            <label for="version" class="form-label">Game</label>
+            <select id="version" name="version" class="form-select" onchange="this.form.submit()">
+                {{range .Versions}}
+                <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{.}}</option>
+                {{end}}
+            </select>
+        </div>
+        <div class="col-12 col-sm-8 col-lg-6">
+            <label for="name" class="form-label">Pokemon</label>
+            <input id="name" name="name" type="text" class="form-control" value="{{.Name}}" required maxlength="100">
+        </div>
+        <div class="col-12 col-lg-3">
+            <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1" aria-hidden="true"></i>Look up</button>
+        </div>
+    </div>
 </form>
 
 {{if .Error}}
-<p role="alert">{{.Error}}</p>
+<div class="alert alert-danger" role="alert">{{.Error}}</div>
 {{end}}
 
 {{with .Pokemon}}
-<article>
-    {{if .Sprites}}<img src="{{.Sprites}}" alt="{{.Name}}" width="96" height="96">{{end}}
-    <h2>{{.Name}}</h2>
-    <p>Types: {{range $i, $type := .Types}}{{if $i}}, {{end}}{{$type}}{{end}}</p>
-
-    <section>
-        <h3>Weak</h3>
-        {{if .Weaknesses}}
-        <ul>
-            {{range .Weaknesses}}<li>{{.}}</li>{{end}}
-        </ul>
-        {{else}}
-        <p>None</p>
-        {{end}}
-    </section>
-
-    <section>
-        <h3>Resistant</h3>
-        {{if .Resistances}}
-        <ul>
-            {{range .Resistances}}<li>{{.}}</li>{{end}}
-        </ul>
-        {{else}}
-        <p>None</p>
-        {{end}}
-    </section>
-
-    <section>
-        <h3>Immune</h3>
-        {{if .Immunities}}
-        <ul>
-            {{range .Immunities}}<li>{{.}}</li>{{end}}
-        </ul>
-        {{else}}
-        <p>None</p>
-        {{end}}
-    </section>
+<article class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex flex-column flex-sm-row align-items-center align-items-sm-start gap-3 gap-sm-4">
+            {{if .Sprites}}
+            <div class="pokemon-sprite rounded-3 bg-body-tertiary border d-flex align-items-center justify-content-center p-2">
+                <img src="{{.Sprites}}" alt="{{.Name}}">
+            </div>
+            {{end}}
+            <div class="flex-grow-1 text-center text-sm-start">
+                <h2 class="h3 mb-2">{{.Name}}</h2>
+                <p class="mb-3">
+                    <span class="text-body-secondary">Types:</span>
+                    {{range $type := .Types}}<span class="badge rounded-pill type-{{lower $type}}">{{$type}}</span> {{end}}
+                </p>
+                <div class="row g-3 text-start">
+                    <section class="col-12 col-md-4">
+                        <h3 class="h6 text-uppercase text-body-secondary mb-2">Weak</h3>
+                        {{if .Weaknesses}}
+                        <ul class="list-unstyled d-flex flex-wrap gap-1 mb-0">
+                            {{range $type := .Weaknesses}}
+                            <li><span class="badge rounded-pill type-{{lower $type}}">{{$type}}</span></li>
+                            {{end}}
+                        </ul>
+                        {{else}}
+                        <p class="text-body-secondary mb-0">None</p>
+                        {{end}}
+                    </section>
+                    <section class="col-12 col-md-4">
+                        <h3 class="h6 text-uppercase text-body-secondary mb-2">Resistant</h3>
+                        {{if .Resistances}}
+                        <ul class="list-unstyled d-flex flex-wrap gap-1 mb-0">
+                            {{range $type := .Resistances}}
+                            <li><span class="badge rounded-pill type-{{lower $type}}">{{$type}}</span></li>
+                            {{end}}
+                        </ul>
+                        {{else}}
+                        <p class="text-body-secondary mb-0">None</p>
+                        {{end}}
+                    </section>
+                    <section class="col-12 col-md-4">
+                        <h3 class="h6 text-uppercase text-body-secondary mb-2">Immune</h3>
+                        {{if .Immunities}}
+                        <ul class="list-unstyled d-flex flex-wrap gap-1 mb-0">
+                            {{range $type := .Immunities}}
+                            <li><span class="badge rounded-pill type-{{lower $type}}">{{$type}}</span></li>
+                            {{end}}
+                        </ul>
+                        {{else}}
+                        <p class="text-body-secondary mb-0">None</p>
+                        {{end}}
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
 </article>
 {{end}}
 
 {{if .Rankings}}
-<section aria-labelledby="team-recommendations">
-    <h2 id="team-recommendations">Team recommendations</h2>
-    <p>Using your {{.Version}} team against {{.OpponentName}} ({{range $i, $type := .OpponentTypes}}{{if $i}}, {{end}}{{$type}}{{end}}).</p>
-
-    <div class="recommendations">
+<section aria-labelledby="team-recommendations" class="mb-4">
+    <h2 id="team-recommendations" class="h3">Team recommendations</h2>
+    <p class="text-body-secondary">Using your {{.Version}} team against {{.OpponentName}} {{range $type := .OpponentTypes}}<span class="badge rounded-pill type-{{lower $type}}">{{$type}}</span> {{end}}</p>
+    <div class="row row-cols-1 row-cols-md-3 g-3">
         {{range .Rankings}}
-        <section class="recommendation">
-            <h3>{{.Title}}</h3>
-            <p>Winner: <strong>{{.Winner.Name}}</strong></p>
-            <p>{{.Winner.Reason}}</p>
-            <ol>
-                {{range .Entries}}
-                <li><strong>{{.Name}}</strong> — {{.Reason}}</li>
-                {{end}}
-            </ol>
-        </section>
+        <div class="col">
+            <section class="card h-100">
+                <div class="card-body">
+                    <h3 class="h5 card-title">{{.Title}}</h3>
+                    <p class="card-text">Winner: <strong>{{.Winner.Name}}</strong></p>
+                    <p class="card-text">{{.Winner.Reason}}</p>
+                    <ol class="mb-0">
+                        {{range .Entries}}
+                        <li><strong>{{.Name}}</strong> — {{.Reason}}</li>
+                        {{end}}
+                    </ol>
+                </div>
+            </section>
+        </div>
         {{end}}
     </div>
 </section>
 {{else if .NoTeamMessage}}
-<section>
-    <h2>Team recommendations</h2>
-    <p>{{.NoTeamMessage}}</p>
+<section class="mb-4">
+    <h2 class="h3">Team recommendations</h2>
+    <p class="text-body-secondary mb-0">{{.NoTeamMessage}}</p>
 </section>
 {{else if .RecommendationError}}
-<section>
-    <h2>Team recommendations</h2>
-    <p role="alert">{{.RecommendationError}}</p>
+<section class="mb-4">
+    <h2 class="h3">Team recommendations</h2>
+    <div class="alert alert-warning mb-0" role="alert">{{.RecommendationError}}</div>
 </section>
 {{end}}
 {{end}}

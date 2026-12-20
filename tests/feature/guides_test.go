@@ -40,7 +40,7 @@ func TestGuidesIndexListsFireRedForGuests(t *testing.T) {
 	res.AssertDontSee("Pokemon Gold & Silver")
 	res.AssertDontSeeHTML(`href="/guides/gold"`)
 	res.AssertDontSee("Log out")
-	res.AssertSeeHTML(`<a href="/login">Log in</a>`)
+	res.AssertSeeHTML(`<a class="nav-link" href="/login">Log in</a>`)
 }
 
 func TestGuideIndexRendersWalkthroughLinks(t *testing.T) {

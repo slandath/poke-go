@@ -1,60 +1,113 @@
 {{template "layout" .}}
 
 {{define "content"}}
-<h1>Team — {{.Version}}</h1>
+<div class="d-flex flex-wrap align-items-baseline gap-2 mb-3">
+    <h1 class="h2 mb-0">Team</h1>
+    <span class="text-body-secondary">{{.Version}}</span>
+</div>
 
-<form method="GET" action="/teams">
-    <label for="version">Game</label>
-    <select id="version" name="version" onchange="this.form.submit()">
-        {{range .Versions}}
-        <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{.}}</option>
-        {{end}}
-    </select>
+<form method="GET" action="/teams" class="mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-auto">
+            <label for="version" class="form-label">Game</label>
+            <select id="version" name="version" class="form-select" onchange="this.form.submit()">
+                {{range .Versions}}
+                <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{.}}</option>
+                {{end}}
+            </select>
+        </div>
+    </div>
 </form>
 
-<h2>Add a Pokemon</h2>
-<form method="POST" action="/teams">
-    {{csrfField}}
-    <input type="hidden" name="version" value="{{.Version}}">
-    <label for="pokemon">Name</label>
-    <input id="pokemon" name="pokemon" type="text" required maxlength="100">
-    <button type="submit">Add</button>
-</form>
-
-<h2>Roster</h2>
-{{if .Members}}
-<ul>
-    {{range .Members}}
-    <li>
-        {{if .Sprites}}<img src="{{.Sprites}}" alt="{{.Name}}" width="72" height="72">{{end}}
-        <strong>{{.Name}}</strong>
-        <span>{{range .Types}}{{.}} {{end}}</span>
-        <details>
-            <summary>Match-ups</summary>
-            <p>Weak: {{range .DoubleDamageFrom}}{{.}}, {{end}}</p>
-            <p>Resistant: {{range .HalfDamageFrom}}{{.}}, {{end}}</p>
-            <p>Immune: {{range .NoDamageFrom}}{{.}}, {{end}}</p>
-        </details>
-        <form method="POST" action="/teams/{{.Name}}?version={{$.Version}}">
+<section class="card mb-4">
+    <div class="card-body">
+        <h2 class="h5 card-title">Add a Pokemon</h2>
+        <form method="POST" action="/teams" class="row g-2 align-items-end">
             {{csrfField}}
-            {{methodField "DELETE"}}
-            <button type="submit">Remove</button>
+            <input type="hidden" name="version" value="{{.Version}}">
+            <div class="col-12 col-sm">
+                <label for="pokemon" class="form-label">Name</label>
+                <input id="pokemon" name="pokemon" type="text" class="form-control" required maxlength="100">
+            </div>
+            <div class="col-12 col-sm-auto">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add</button>
+            </div>
         </form>
-    </li>
-    {{end}}
-</ul>
+    </div>
+</section>
 
-<h2>Enshrine this team</h2>
-<form method="POST" action="/teams/enshrine">
-    {{csrfField}}
-    <input type="hidden" name="version" value="{{.Version}}">
-    <label for="title">Title</label>
-    <input id="title" name="title" type="text" maxlength="100">
-    <label for="notes">Notes</label>
-    <textarea id="notes" name="notes" maxlength="2000"></textarea>
-    <button type="submit">Enshrine team</button>
-</form>
+<h2 class="h4">Roster</h2>
+{{if .Members}}
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-4">
+    {{range .Members}}
+    <div class="col">
+        <article class="card h-100">
+            <div class="card-body d-flex gap-3">
+                {{if .Sprites}}
+                <div class="pokemon-sprite pokemon-sprite-sm rounded-3 bg-body-tertiary border d-flex align-items-center justify-content-center p-1">
+                    <img src="{{.Sprites}}" alt="{{.Name}}">
+                </div>
+                {{end}}
+                <div class="flex-grow-1 min-w-0">
+                    <h3 class="h5 card-title d-flex flex-wrap align-items-center gap-2 mb-2">
+                        {{.Name}}
+                        <span class="d-inline-flex flex-wrap gap-1">
+                            {{range $type := .Types}}<span class="badge rounded-pill type-{{lower $type}}">{{$type}}</span>{{end}}
+                        </span>
+                    </h3>
+                    <details>
+                        <summary>Match-ups</summary>
+                        <div class="small mt-2">
+                            <p class="mb-1">
+                                <span class="text-body-secondary">Weak:</span>
+                                {{if .DoubleDamageFrom}}{{range $type := .DoubleDamageFrom}}<span class="badge rounded-pill type-{{lower $type}}">{{$type}}</span> {{end}}{{else}}<span class="text-body-secondary">None</span>{{end}}
+                            </p>
+                            <p class="mb-1">
+                                <span class="text-body-secondary">Resistant:</span>
+                                {{if .HalfDamageFrom}}{{range $type := .HalfDamageFrom}}<span class="badge rounded-pill type-{{lower $type}}">{{$type}}</span> {{end}}{{else}}<span class="text-body-secondary">None</span>{{end}}
+                            </p>
+                            <p class="mb-0">
+                                <span class="text-body-secondary">Immune:</span>
+                                {{if .NoDamageFrom}}{{range $type := .NoDamageFrom}}<span class="badge rounded-pill type-{{lower $type}}">{{$type}}</span> {{end}}{{else}}<span class="text-body-secondary">None</span>{{end}}
+                            </p>
+                        </div>
+                    </details>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent d-flex justify-content-end">
+                <form method="POST" action="/teams/{{.Name}}?version={{$.Version}}">
+                    {{csrfField}}
+                    {{methodField "DELETE"}}
+                    <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash me-1" aria-hidden="true"></i>Remove</button>
+                </form>
+            </div>
+        </article>
+    </div>
+    {{end}}
+</div>
+
+<section class="card">
+    <div class="card-body">
+        <h2 class="h5 card-title">Enshrine this team</h2>
+        <p class="card-text text-body-secondary">Freeze this roster into your Hall of Fame, then start a fresh team for this game.</p>
+        <form method="POST" action="/teams/enshrine" class="row g-3">
+            {{csrfField}}
+            <input type="hidden" name="version" value="{{.Version}}">
+            <div class="col-12 col-md-4">
+                <label for="title" class="form-label">Title</label>
+                <input id="title" name="title" type="text" class="form-control" maxlength="100">
+            </div>
+            <div class="col-12 col-md-8">
+                <label for="notes" class="form-label">Notes</label>
+                <textarea id="notes" name="notes" class="form-control" maxlength="2000" rows="2"></textarea>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-trophy me-1" aria-hidden="true"></i>Enshrine team</button>
+            </div>
+        </form>
+    </div>
+</section>
 {{else}}
-<p>Your {{.Version}} team is empty. Add your first Pokemon above.</p>
+<p class="text-body-secondary">Your {{.Version}} team is empty. Add your first Pokemon above.</p>
 {{end}}
 {{end}}

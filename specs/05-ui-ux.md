@@ -1,0 +1,78 @@
+# 05 — UI/UX Design — Draft
+
+**Status:** Accepted (2026-12-20)
+**Stack:** stock Bootstrap 5.3 + Bootstrap Icons, wired like mtgPrice; server-rendered Go templates, checked-in views
+**Supersedes:** nothing — first visual design spec; the four feature specs' behavior and acceptance are unchanged
+
+## Goal
+
+Give poke-go a deliberate visual design so it reads as a finished companion tool, not scaffolding: one Bootstrap layout across every page, stock Bootstrap look in dark or light mode, and guides that no longer look like a separate app.
+
+## Known facts
+
+- Stack: server-rendered Go templates; single stylesheet `resources/css/app.css` (currently `@import 'tailwindcss'` for base/reset plus ~340 lines of hand-written guide and recommendation CSS). No component library, no Bootstrap dependency in poke-go yet.
+- No Tailwind utility classes are used in any template; only the guide/recommendation custom classes.
+- Styled today: guides (sidebar, tables, code blocks, pagination, action buttons), recommendations grid (3-column on desktop, stacked on mobile).
+- Unstyled: layout nav (bare links + logout form), welcome, login (two bare links), teams roster + forms, Hall of Fame list, lookup result + matchup blocks, status/error messages (bare `<p>`).
+- Guide CSS hard-codes light-mode colors (`#fff`, `#f3f4f6`, `#111827`, `#1d4ed8` links, `#d1d5db`/`#e5e7eb` borders, `#eff6ff` blockquote) and is unreadable or broken on a dark background.
+- Sprites today: 96px in lookup, 72px in roster (`<img>` from stored sprite URLs).
+- Hall of Fame (`/hall-of-fame`) is signed-in only and currently not linked from the nav or any other page.
+- Reference: mtgPrice uses Bootstrap (`bootstrap` 5.3.9 + `bootstrap-icons` 1.13.2; `app.css` imports both, `resources/js/main.js` imports `bootstrap/dist/js/bootstrap.bundle.min.js`; layout loads `{{vite "resources/css/app.css" "resources/js/main.js"}}`).
+- Bootstrap 5.3 status for the color-mode toggle (verified against Bootstrap v5.3.9 docs and repo): Bootstrap ships **no built-in toggle component**. The color-modes docs page says "Bootstrap does not yet ship with a built-in color mode picker, but you can use the one from our own documentation if you like" and documents the docs' own toggler: `color-modes.js` (localStorage `theme`, sets `data-bs-theme` on `<html>`, Light/Dark/Auto, Auto follows `prefers-color-scheme`, listens for system changes, updates `aria-pressed`/active state) plus the `ThemeToggler` dropdown markup (`#bd-theme` button + `[data-bs-theme-value]` items) and a small CSS rule showing the check icon on the active item.
+- Constraints from earlier decisions: server-rendered by default; mobile (~390px) must work; no Inertia.
+
+## Decisions (locked)
+
+1. **Design language: Bootstrap like mtgPrice** — `bootstrap` + `bootstrap-icons` npm deps, CSS `@import` in `app.css`, theme overrides (if any) via `--bs-*` variables.
+2. **Stock Bootstrap palette to start** — Bootstrap's default theme (default primary blue, default components); no custom `--bs-*` brand overrides in this pass. A poke-go palette is a later option after seeing the stock look.
+3. **Dark mode via Bootstrap's documented toggler** — follow the documentation's solution (not hand-rolled):
+   - `color-modes.js` logic from the Bootstrap docs, faithful: same `localStorage` key `theme`, Light / Dark / Auto options, `data-bs-theme` on `<html>`, Auto follows `prefers-color-scheme` and reacts to system changes, `aria-pressed` + active item state.
+   - **Starts in Auto** when no choice is stored, so first load follows the OS color scheme (owner confirmed: the documentation's recommendation).
+   - Markup follows the docs' `ThemeToggler` dropdown (`#bd-theme` button with `data-bs-toggle="dropdown"` and Light / Dark / Auto `[data-bs-theme-value]` items with icons and a check on the active item), placed in the navbar next to the hamburger.
+   - Icons use the `bootstrap-icons` font (`bi-circle-half`, `bi-sun-fill`, `bi-moon-stars-fill`, `bi-check2`) instead of the docs' inline SVG sprite; only the icon-swap line in the script is adjusted. Everything else stays faithful to the docs script.
+   - Script loads at the top of the document so the stored/system theme applies before paint (no flash).
+4. **Navigation = mtgPrice's structure, all links inside the off-canvas drawer** — `navbar` with brand **Poke-go** on the left, theme toggle and hamburger toggler on the right, at every viewport (mtgPrice's `#navDrawer` is an `offcanvas-end` drawer at all breakpoints, so it is the only nav on desktop too). Drawer contains:
+   - Signed in: **Teams**, **Lookup**, **Guides**, **Hall of Fame** (new top-level link — currently unreachable from the UI), then Log out.
+   - Signed out: **Lookup**, **Guides**, **Log in**.
+   - Uses Bootstrap's offcanvas JS bundle (`bootstrap.bundle.min.js`), not hand-rolled toggling.
+   - Current page link marked with `aria-current="page"`; Bootstrap's stock navbar/drawer colors for the active color mode (no custom navbar colors in this pass).
+5. **Guides: tokenize + light componentization** — keep the guide layout (sidebar, content column, tables); replace every hard-coded color in guide CSS with Bootstrap CSS variables (`--bs-body-color`, `--bs-border-color`, `--bs-tertiary-bg`, `--bs-link-color`, …) so guides follow light/dark automatically. Guide action buttons become Bootstrap `btn` classes; prev/next becomes a Bootstrap `pagination`. Markdown tables stay styled by `.guide-content table` rules, now using variables.
+6. **Type badges: per-type colors** — Bootstrap `.badge` plus a `.type-*` modifier per Pokémon type, using the standard 18-type color language with text contrast tuned for both light and dark mode. Used in the lookup result, team roster, and recommendations.
+7. **Sprites + roster: card presentation** —
+   - Lookup: a "Pokédex entry" card — larger sprite (~128px) on a subtle tile, name, type badges, then Weak / Resistant / Immune sections.
+   - Team roster: responsive grid of cards, one per Pokémon — small sprite (~72px), name, type badges, a "Match-ups" expander (Bootstrap collapse or styled `<details>`), and a Remove button.
+8. **Scope: all pages in one pass** — layout + navbar + theme toggle, welcome, login, teams, Hall of Fame, lookup, and the guide dark-mode conversion together.
+
+## Scope
+
+In scope:
+- Bootstrap + Bootstrap Icons wiring in `package.json`, `resources/css/app.css`. `@import 'tailwindcss'` is dropped (no template uses Tailwind utilities; Bootstrap's reboot replaces its preflight).
+- `resources/js/main.js` (currently empty) imports `bootstrap/dist/js/bootstrap.bundle.min.js` and the docs' color-mode toggler; `layout.html` loads `{{vite "resources/css/app.css" "resources/js/main.js"}}`.
+- New `layout.html`: navbar + offcanvas drawer + theme toggle, flash/status as Bootstrap dismissible alerts, content in a Bootstrap container with sensible spacing and footer-less page structure as today.
+- Restyle of every view: welcome, login (GitHub/Discord actions as Bootstrap buttons), lookup (search form, result card, matchup blocks, recommendations as cards in the existing 3-column/stacked grid), teams (version select, add form, roster card grid, enshrine form), Hall of Fame (version filter, memorial cards, delete button with confirm), error/status messages.
+- Guide views: action buttons → `.btn`, prev/next → Bootstrap pagination; guide CSS colors → Bootstrap CSS variables; dark-mode readable markdown (tables, code, blockquotes).
+- Per-type badge palette (18 types) as the only new visual asset, plus minimal CSS needed for the docs toggler's active check icon.
+
+Out of scope:
+- Custom brand palette, custom `--bs-*` overrides, custom fonts, logos/artwork, Pokedex animation, extra JS interactivity beyond Bootstrap's bundle and the docs toggler.
+- Changing any routes, handlers, data, validation, auth behavior, or feature flags. The four feature specs' acceptance stays as-is.
+- SPA/Inertia, client-side rendering, Tailwind utility adoption.
+- New pages or features (e.g. a public Hall of Fame, search, profile page).
+
+## Acceptance
+
+- [x] Every page renders inside the Bootstrap layout: navbar with brand **Poke-go**, theme toggle, hamburger opening the off-canvas drawer with the correct links for signed-in vs. signed-out state; Hall of Fame appears in the drawer when signed in; the current page is marked `aria-current="page"`.
+- [x] Theme toggle works as in Bootstrap's docs: Light / Dark / Auto options; choice persists across reloads (`localStorage` key `theme`); Auto follows the OS preference and reacts when the OS changes; first visit with no stored choice follows the OS; no light flash before paint.
+- [x] Stock Bootstrap look in both modes: no custom brand overrides; components (buttons, forms, cards, alerts, badges, offcanvas, dropdown) are default Bootstrap; dark mode is legible everywhere.
+- [x] Mobile (~390px) and desktop: nav drawer opens and closes; no horizontal overflow on any page, including guide pages with wide tables.
+- [x] Guides render correctly in both themes — tables, code blocks, blockquotes, sidebar, action buttons, prev/next pagination — with all 24 FireRed pages still returning 200.
+- [x] Lookup result shows the Pokédex card (sprite on a tile, name, type badges, Weak / Resistant / Immune) and recommendations render as readable cards; team roster renders as a card grid with expandable match-ups and working Remove; enshrine form and Hall of Fame render as Bootstrap forms/cards and still work end to end.
+- [x] Type badges are color-coded for all 18 types and readable in both modes on lookup, roster, and recommendations.
+- [x] Status and error messages render as Bootstrap alerts with accessible roles (`role="status"` / `role="alert"`).
+- [x] `go test ./...` passes; `npm run build` succeeds; production container still serves pages (Railway deploy verified or local container smoke test).
+
+## Checks
+
+- Go feature tests: signed-in layout contains Teams, Lookup, Guides, Hall of Fame, Log out in the drawer and no Log in link; signed-out layout contains Lookup, Guides, Log in and no Teams/Hall of Fame; active link carries `aria-current="page"`; there is no hand-rolled theme-toggle script (the toggle markup/behaviour comes from `main.js` importing the docs script); flash status renders as `alert` with `role="status"`; error renders with `role="alert"`; lookup/roster/recommendations render `.badge` elements with type classes; existing feature tests for guides, teams, HOF, and auth still pass unchanged.
+- Build checks: `npm run build` emits CSS containing Bootstrap (size in the tens of kB, not the old ~25 kB Tailwind output) and a JS bundle with Bootstrap's bundle + color-mode script; `grep` confirms no `@import 'tailwindcss'` and no hard-coded light colors left in `resources/css/app.css`.
+- Manual visual checks (run the app, light + dark, 390px + desktop): toggle each option and reload; flip OS dark mode while in Auto; open drawer and navigate every page; check guide table/code readability; check lookup, roster, HOF, login, welcome.

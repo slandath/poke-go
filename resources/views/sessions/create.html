@@ -1,7 +1,18 @@
 {{template "layout" .}}
 
 {{define "content"}}
-<h1>Log in</h1>
-<p><a href="/auth/github/redirect">Continue with GitHub</a></p>
-<p><a href="/auth/discord/redirect">Continue with Discord</a></p>
+<div class="row justify-content-center">
+    <div class="col-12 col-sm-9 col-md-7 col-lg-5">
+        <div class="card mt-3 mt-md-5">
+            <div class="card-body p-4">
+                <h1 class="h3 card-title mb-2">Log in</h1>
+                <p class="card-text text-body-secondary">Use GitHub or Discord to save your team.</p>
+                <div class="d-grid gap-2 mt-4">
+                    <a class="btn btn-secondary" href="/auth/github/redirect"><i class="bi bi-github me-2" aria-hidden="true"></i>Continue with GitHub</a>
+                    <a class="btn btn-primary" href="/auth/discord/redirect"><i class="bi bi-discord me-2" aria-hidden="true"></i>Continue with Discord</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 {{end}}

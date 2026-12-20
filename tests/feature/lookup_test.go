@@ -81,11 +81,17 @@ func TestLookupShowsPikachuMatchups(t *testing.T) {
 	res := client.Get("/lookup?name=" + url.QueryEscape("  PiKaChu  ") + "&version=red").AssertOK()
 	res.AssertSee("Pikachu")
 	res.AssertSee("https://example.com/pikachu.png")
-	res.AssertSee("Types: Electric")
+	res.AssertSee("Types:")
+	res.AssertSee(`class="badge rounded-pill type-electric">Electric</span>`)
 	res.AssertSeeInOrder(
-		"<h3>Weak</h3>", "<li>Ground</li>",
-		"<h3>Resistant</h3>", "<li>Electric</li>", "<li>Flying</li>", "<li>Steel</li>",
-		"<h3>Immune</h3>", "<p>None</p>",
+		`<h3 class="h6 text-uppercase text-body-secondary mb-2">Weak</h3>`,
+		`class="badge rounded-pill type-ground">Ground</span>`,
+		`<h3 class="h6 text-uppercase text-body-secondary mb-2">Resistant</h3>`,
+		`class="badge rounded-pill type-electric">Electric</span>`,
+		`class="badge rounded-pill type-flying">Flying</span>`,
+		`class="badge rounded-pill type-steel">Steel</span>`,
+		`<h3 class="h6 text-uppercase text-body-secondary mb-2">Immune</h3>`,
+		`<p class="text-body-secondary mb-0">None</p>`,
 	)
 	res.AssertSee("Log in and add to your team to get picks.")
 }
@@ -187,20 +193,21 @@ func TestLookupShowsThreeRecommendationViewsForTeam(t *testing.T) {
 
 	res := client.ActingAs(user).Get("/lookup?name=pikachu&version=scarlet").AssertOK()
 	res.AssertSee("Team recommendations")
-	res.AssertSee("Using your scarlet team against Pikachu (Electric).")
+	res.AssertSee("Using your scarlet team against Pikachu")
+	res.AssertSee(`class="badge rounded-pill type-electric">Electric</span>`)
 	res.AssertSeeInOrder(
-		"<h3>Defense-first</h3>",
+		`<h3 class="h5 card-title">Defense-first</h3>`,
 		"Winner: <strong>Venusaur</strong>",
 		"Weak to nothing from Electric; resists Electric; no super-effective coverage.",
 		"<li><strong>Venusaur</strong>",
 		"<li><strong>Graveler</strong>",
 		"<li><strong>Blastoise</strong>",
-		"<h3>Offense-first</h3>",
+		`<h3 class="h5 card-title">Offense-first</h3>`,
 		"Winner: <strong>Graveler</strong>",
 		"<li><strong>Graveler</strong>",
 		"<li><strong>Venusaur</strong>",
 		"<li><strong>Blastoise</strong>",
-		"<h3>Combined</h3>",
+		`<h3 class="h5 card-title">Combined</h3>`,
 		"Winner: <strong>Graveler</strong>",
 		"<li><strong>Graveler</strong>",
 		"<li><strong>Venusaur</strong>",
@@ -219,7 +226,7 @@ func TestRecommendationsUseCurrentGameTeamOnly(t *testing.T) {
 	stubScarletTeam(fake)
 
 	res := client.ActingAs(user).Get("/lookup?name=pikachu&version=scarlet").AssertOK()
-	res.AssertSee("Using your scarlet team against Pikachu (Electric).")
+	res.AssertSee("Using your scarlet team against Pikachu")
 	res.AssertSee("<strong>Graveler</strong>")
 	res.AssertDontSee("Charmander")
 	res.AssertDontSee("Squirtle")

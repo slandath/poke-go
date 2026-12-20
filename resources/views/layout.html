@@ -4,29 +4,83 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Poke-go</title>
-        {{vite "resources/css/app.css"}}
+        {{vite "resources/css/app.css" "resources/js/main.js"}}
     </head>
     <body>
-        <nav aria-label="Main">
-            <a href="/">Poke-go</a>
-            {{with user}}
-            <a href="/teams">Teams</a>
-            <a href="/lookup">Lookup</a>
-            <a href="/guides">Guides</a>
-            <span>{{.Name}}</span>
-            <form method="POST" action="/logout">
-                {{csrfField}}
-                <button type="submit">Log out</button>
-            </form>
-            {{else}}
-            <a href="/lookup">Lookup</a>
-            <a href="/guides">Guides</a>
-            <a href="/login">Log in</a>
-            {{end}}
+        <nav class="navbar bg-body-tertiary" aria-label="Main">
+            <div class="container">
+                <a class="navbar-brand fw-semibold" href="/">Poke-go</a>
+                <div class="d-flex align-items-center gap-1">
+                    <div class="dropdown theme-toggle">
+                        <button class="btn btn-link nav-link dropdown-toggle d-flex align-items-center" id="bd-theme" type="button" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme (auto)">
+                            <i class="bi bi-circle-half theme-icon-active fs-5" aria-hidden="true"></i>
+                            <span class="visually-hidden" id="bd-theme-text">Toggle theme</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="bd-theme-text">
+                            <li>
+                                <button type="button" class="dropdown-item d-flex align-items-center" data-bs-theme-value="light" aria-pressed="false">
+                                    <i class="bi bi-sun-fill me-2" data-icon="bi-sun-fill" aria-hidden="true"></i>
+                                    Light
+                                    <i class="bi bi-check2 ms-auto d-none" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item d-flex align-items-center" data-bs-theme-value="dark" aria-pressed="false">
+                                    <i class="bi bi-moon-stars-fill me-2" data-icon="bi-moon-stars-fill" aria-hidden="true"></i>
+                                    Dark
+                                    <i class="bi bi-check2 ms-auto d-none" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item d-flex align-items-center" data-bs-theme-value="auto" aria-pressed="true">
+                                    <i class="bi bi-circle-half me-2" data-icon="bi-circle-half" aria-hidden="true"></i>
+                                    Auto
+                                    <i class="bi bi-check2 ms-auto d-none" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                    <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navDrawer" aria-controls="navDrawer" aria-label="Toggle navigation menu">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                </div>
+                <div class="offcanvas offcanvas-end" tabindex="-1" id="navDrawer" aria-labelledby="navDrawerLabel">
+                    <div class="offcanvas-header">
+                        <h2 class="offcanvas-title h5 mb-0" id="navDrawerLabel">Menu</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close navigation"></button>
+                    </div>
+                    <div class="offcanvas-body">
+                        <nav aria-label="Site">
+                            <ul class="navbar-nav">
+                                {{with user}}
+                                <li class="nav-item"><a class="nav-link{{if eq (shared "nav") "teams"}} active{{end}}" href="/teams"{{if eq (shared "nav") "teams"}} aria-current="page"{{end}}>Teams</a></li>
+                                <li class="nav-item"><a class="nav-link{{if eq (shared "nav") "lookup"}} active{{end}}" href="/lookup"{{if eq (shared "nav") "lookup"}} aria-current="page"{{end}}>Lookup</a></li>
+                                <li class="nav-item"><a class="nav-link{{if eq (shared "nav") "guides"}} active{{end}}" href="/guides"{{if eq (shared "nav") "guides"}} aria-current="page"{{end}}>Guides</a></li>
+                                <li class="nav-item"><a class="nav-link{{if eq (shared "nav") "hall-of-fame"}} active{{end}}" href="/hall-of-fame"{{if eq (shared "nav") "hall-of-fame"}} aria-current="page"{{end}}>Hall of Fame</a></li>
+                                {{else}}
+                                <li class="nav-item"><a class="nav-link{{if eq (shared "nav") "lookup"}} active{{end}}" href="/lookup"{{if eq (shared "nav") "lookup"}} aria-current="page"{{end}}>Lookup</a></li>
+                                <li class="nav-item"><a class="nav-link{{if eq (shared "nav") "guides"}} active{{end}}" href="/guides"{{if eq (shared "nav") "guides"}} aria-current="page"{{end}}>Guides</a></li>
+                                <li class="nav-item"><a class="nav-link{{if eq (shared "nav") "login"}} active{{end}}" href="/login"{{if eq (shared "nav") "login"}} aria-current="page"{{end}}>Log in</a></li>
+                                {{end}}
+                            </ul>
+                        </nav>
+                        {{with user}}
+                        <p class="text-body-secondary small mt-3 mb-2">Signed in as {{.Name}}</p>
+                        <form method="POST" action="/logout">
+                            {{csrfField}}
+                            <button class="btn btn-secondary w-100" type="submit">Log out</button>
+                        </form>
+                        {{end}}
+                    </div>
+                </div>
+            </div>
         </nav>
-        <main>
+        <main class="container py-4">
             {{with session "status"}}
-            <p role="status">{{.}}</p>
+            <div class="alert alert-success alert-dismissible fade show" role="status">
+                {{.}}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+            </div>
             {{end}}
             {{block "content" .}}{{end}}
         </main>

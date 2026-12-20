@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
+	"go.laravel.com/web"
 
 	"app/commands"
 	"app/database/migrations"
@@ -16,6 +17,7 @@ import (
 	"app/handlers/sociallogin"
 	"app/jobs"
 	"app/listeners"
+	"app/middleware"
 	"app/models"
 	"app/resources"
 	"app/routes"
@@ -32,6 +34,7 @@ func Options() laravel.Options {
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			m.Web.Append(auth.Session[models.User]{})
+			m.Web.Append(web.MiddlewareFunc(middleware.ShareNav))
 		},
 		Views: resources.Views,
 
