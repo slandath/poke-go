@@ -1,4 +1,17 @@
-import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+import bootstrap from 'bootstrap/dist/js/bootstrap.bundle.min.js';
+
+/* Initialize Bootstrap tooltips on icon-only controls and anything marked for a tooltip. */
+const initTooltips = () => {
+    document.querySelectorAll('[data-bs-toggle="tooltip"], [data-bs-title]').forEach((element) => {
+        bootstrap.Tooltip.getOrCreateInstance(element);
+    });
+};
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initTooltips);
+} else {
+    initTooltips();
+}
 
 /*
  * Color mode toggler from Bootstrap's docs (https://getbootstrap.com/docs/5.3/customize/color-modes/),

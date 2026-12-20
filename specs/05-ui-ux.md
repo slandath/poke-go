@@ -28,11 +28,11 @@ Give poke-go a deliberate visual design so it reads as a finished companion tool
 3. **Dark mode via Bootstrap's documented toggler** — follow the documentation's solution (not hand-rolled):
    - `color-modes.js` logic from the Bootstrap docs, faithful: same `localStorage` key `theme`, Light / Dark / Auto options, `data-bs-theme` on `<html>`, Auto follows `prefers-color-scheme` and reacts to system changes, `aria-pressed` + active item state.
    - **Starts in Auto** when no choice is stored, so first load follows the OS color scheme (owner confirmed: the documentation's recommendation).
-   - Markup follows the docs' `ThemeToggler` dropdown (`#bd-theme` button with `data-bs-toggle="dropdown"` and Light / Dark / Auto `[data-bs-theme-value]` items with icons and a check on the active item), placed in the navbar next to the hamburger.
+   - Markup follows the docs' `ThemeToggler` dropdown (`#bd-theme` button with `data-bs-toggle="dropdown"` and Light / Dark / Auto `[data-bs-theme-value]` items with icons and a check on the active item), placed on the left side of the navbar immediately to the right of the **Poke-go** brand. The hamburger toggler stays on the right.
    - Icons use the `bootstrap-icons` font (`bi-circle-half`, `bi-sun-fill`, `bi-moon-stars-fill`, `bi-check2`) instead of the docs' inline SVG sprite; only the icon-swap line in the script is adjusted. Everything else stays faithful to the docs script.
    - Script loads at the top of the document so the stored/system theme applies before paint (no flash).
-4. **Navigation = mtgPrice's structure, all links inside the off-canvas drawer** — `navbar` with brand **Poke-go** on the left, theme toggle and hamburger toggler on the right, at every viewport (mtgPrice's `#navDrawer` is an `offcanvas-end` drawer at all breakpoints, so it is the only nav on desktop too). Drawer contains:
-   - Signed in: **Teams**, **Lookup**, **Guides**, **Hall of Fame** (new top-level link — currently unreachable from the UI), then Log out.
+4. **Navigation = mtgPrice's structure, all links inside the off-canvas drawer** — `navbar` with brand **Poke-go** on the left, the theme toggle immediately to its right, and the hamburger toggler on the far right, at every viewport (mtgPrice's `#navDrawer` is an `offcanvas-end` drawer at all breakpoints, so it is the only nav on desktop too). Drawer contains:
+   - Signed in: **Teams**, **Lookup**, **Guides**, **Hall of Fame** (new top-level link — currently unreachable from the UI), then Log out as an icon-only button with an accessible name and tooltip.
    - Signed out: **Lookup**, **Guides**, **Log in**.
    - Uses Bootstrap's offcanvas JS bundle (`bootstrap.bundle.min.js`), not hand-rolled toggling.
    - Current page link marked with `aria-current="page"`; Bootstrap's stock navbar/drawer colors for the active color mode (no custom navbar colors in this pass).
@@ -42,19 +42,20 @@ Give poke-go a deliberate visual design so it reads as a finished companion tool
    - Lookup: a "Pokédex entry" card — larger sprite (~128px) on a subtle tile, name, type badges, then Weak / Resistant / Immune sections.
    - Team roster: responsive grid of cards, one per Pokémon — small sprite (~72px), name, type badges, a "Match-ups" expander (Bootstrap collapse or styled `<details>`), and a Remove button.
 8. **Scope: all pages in one pass** — layout + navbar + theme toggle, welcome, login, teams, Hall of Fame, lookup, and the guide dark-mode conversion together.
+9. **Button standard: icons, accessible names, tooltips** — buttons use Bootstrap Icons instead of visible text (the logout button is icon-only: `bi-box-arrow-right`). Every button must have an accessible name: icon-only buttons carry an `aria-label` naming the action, decorative icons are `aria-hidden="true"`, semantics are native `<button>`/`<a>` with the right `type`, focus stays visible, and all screen-reader best practices apply. Every icon-only button must also show a tooltip pop-up on hover and focus that says what the button does; the tooltip text matches the button's accessible name (e.g. logout: `aria-label="Log out"` + tooltip "Log out"). Tooltips use Bootstrap's Tooltip plugin (`data-bs-title`, initialized in `main.js`), never hand-rolled JavaScript. Icon-only navbar controls (theme toggle, hamburger, drawer close) and the logout button follow this standard; text-labeled buttons still present on older views are converted as those views are touched.
 
 ## Scope
 
 In scope:
 - Bootstrap + Bootstrap Icons wiring in `package.json`, `resources/css/app.css`. `@import 'tailwindcss'` is dropped (no template uses Tailwind utilities; Bootstrap's reboot replaces its preflight).
-- `resources/js/main.js` (currently empty) imports `bootstrap/dist/js/bootstrap.bundle.min.js` and the docs' color-mode toggler; `layout.html` loads `{{vite "resources/css/app.css" "resources/js/main.js"}}`.
+- `resources/js/main.js` (currently empty) imports `bootstrap/dist/js/bootstrap.bundle.min.js`, initializes Bootstrap tooltips for icon-only controls, and includes the docs' color-mode toggler; `layout.html` loads `{{vite "resources/css/app.css" "resources/js/main.js"}}`.
 - New `layout.html`: navbar + offcanvas drawer + theme toggle, flash/status as Bootstrap dismissible alerts, content in a Bootstrap container with sensible spacing and footer-less page structure as today.
 - Restyle of every view: welcome, login (GitHub/Discord actions as Bootstrap buttons), lookup (search form, result card, matchup blocks, recommendations as cards in the existing 3-column/stacked grid), teams (version select, add form, roster card grid, enshrine form), Hall of Fame (version filter, memorial cards, delete button with confirm), error/status messages.
 - Guide views: action buttons → `.btn`, prev/next → Bootstrap pagination; guide CSS colors → Bootstrap CSS variables; dark-mode readable markdown (tables, code, blockquotes).
 - Per-type badge palette (18 types) as the only new visual asset, plus minimal CSS needed for the docs toggler's active check icon.
 
 Out of scope:
-- Custom brand palette, custom `--bs-*` overrides, custom fonts, logos/artwork, Pokedex animation, extra JS interactivity beyond Bootstrap's bundle and the docs toggler.
+- Custom brand palette, custom `--bs-*` overrides, custom fonts, logos/artwork, Pokedex animation, extra JS interactivity beyond Bootstrap's bundle (including its Tooltip plugin), the docs toggler, and their initialization.
 - Changing any routes, handlers, data, validation, auth behavior, or feature flags. The four feature specs' acceptance stays as-is.
 - SPA/Inertia, client-side rendering, Tailwind utility adoption.
 - New pages or features (e.g. a public Hall of Fame, search, profile page).
@@ -70,9 +71,11 @@ Out of scope:
 - [x] Type badges are color-coded for all 18 types and readable in both modes on lookup, roster, and recommendations.
 - [x] Status and error messages render as Bootstrap alerts with accessible roles (`role="status"` / `role="alert"`).
 - [x] `go test ./...` passes; `npm run build` succeeds; production container still serves pages (Railway deploy verified or local container smoke test).
+- [x] Theme toggle sits on the left side of the navbar immediately to the right of the **Poke-go** brand on every viewport; the hamburger stays on the right.
+- [x] Logout is an icon-only button (`bi-box-arrow-right`) with `aria-label="Log out"` and a Bootstrap tooltip reading "Log out" on hover/focus; icon-only navbar controls (theme toggle, hamburger, drawer close) have accessible names and matching tooltips.
 
 ## Checks
 
-- Go feature tests: signed-in layout contains Teams, Lookup, Guides, Hall of Fame, Log out in the drawer and no Log in link; signed-out layout contains Lookup, Guides, Log in and no Teams/Hall of Fame; active link carries `aria-current="page"`; there is no hand-rolled theme-toggle script (the toggle markup/behaviour comes from `main.js` importing the docs script); flash status renders as `alert` with `role="status"`; error renders with `role="alert"`; lookup/roster/recommendations render `.badge` elements with type classes; existing feature tests for guides, teams, HOF, and auth still pass unchanged.
-- Build checks: `npm run build` emits CSS containing Bootstrap (size in the tens of kB, not the old ~25 kB Tailwind output) and a JS bundle with Bootstrap's bundle + color-mode script; `grep` confirms no `@import 'tailwindcss'` and no hard-coded light colors left in `resources/css/app.css`.
-- Manual visual checks (run the app, light + dark, 390px + desktop): toggle each option and reload; flip OS dark mode while in Auto; open drawer and navigate every page; check guide table/code readability; check lookup, roster, HOF, login, welcome.
+- Go feature tests: signed-in layout contains Teams, Lookup, Guides, Hall of Fame, Log out in the drawer and no Log in link; signed-out layout contains Lookup, Guides, Log in and no Teams/Hall of Fame; active link carries `aria-current="page"`; there is no hand-rolled theme-toggle script (the toggle markup/behaviour comes from `main.js` importing the docs script); theme toggle comes immediately after the brand and before the hamburger; logout is an icon-only button with `aria-label="Log out"`, `data-bs-toggle="tooltip"`, `data-bs-title="Log out"`, and no visible text; icon-only navbar controls have `aria-label` + `data-bs-title`; flash status renders as `alert` with `role="status"`; error renders with `role="alert"`; lookup/roster/recommendations render `.badge` elements with type classes; existing feature tests for guides, teams, HOF, and auth still pass unchanged.
+- Build checks: `npm run build` emits CSS containing Bootstrap (size in the tens of kB, not the old ~25 kB Tailwind output) and a JS bundle with Bootstrap's bundle (including tooltip init) + color-mode script; `grep` confirms no `@import 'tailwindcss'` and no hard-coded light colors left in `resources/css/app.css`.
+- Manual visual checks (run the app, light + dark, 390px + desktop): toggle each option and reload; flip OS dark mode while in Auto; open drawer and navigate every page; hover/focus the theme toggle, hamburger, drawer close, and logout to confirm Bootstrap tooltips appear with the matching action text; confirm logout shows only its icon; check guide table/code readability; check lookup, roster, HOF, login, welcome.

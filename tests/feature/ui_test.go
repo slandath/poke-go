@@ -23,6 +23,36 @@ func TestLayoutRendersBootstrapNavbarWithThemeToggle(t *testing.T) {
 	res.AssertDontSee("localStorage") // theme logic lives in the built JS, not an inline script
 }
 
+func TestThemeToggleSitsNextToTheBrandOnTheLeft(t *testing.T) {
+	client := tests.New(t)
+
+	res := client.Get("/").AssertOK()
+	res.AssertSeeInOrder(
+		`<a class="navbar-brand fw-semibold" href="/">Poke-go</a>`,
+		`<div class="dropdown theme-toggle me-auto">`,
+		`id="bd-theme"`,
+		`class="navbar-toggler"`,
+	)
+}
+
+func TestIconOnlyControlsHaveAccessibleNamesAndTooltips(t *testing.T) {
+	client := tests.New(t)
+
+	res := client.Get("/").AssertOK()
+	res.AssertSee(`id="bd-theme" type="button" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme (auto)" data-bs-title="Toggle theme"`)
+	res.AssertSee(`type="button" data-bs-toggle="offcanvas" data-bs-target="#navDrawer" aria-controls="navDrawer" aria-label="Toggle navigation menu" data-bs-title="Toggle navigation menu"`)
+	res.AssertSee(`type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close navigation menu" data-bs-title="Close navigation menu"`)
+}
+
+func TestLogoutButtonIsIconOnlyWithAriaLabelAndTooltip(t *testing.T) {
+	client := tests.New(t)
+	user := createUser(t, client, nil)
+
+	res := client.ActingAs(user).Get("/").AssertOK()
+	res.AssertSee(`<button class="btn btn-secondary w-100" type="submit" aria-label="Log out" data-bs-toggle="tooltip" data-bs-title="Log out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>`)
+	res.AssertDontSee(`>Log out</button>`)
+}
+
 func TestGuestDrawerLinks(t *testing.T) {
 	client := tests.New(t)
 

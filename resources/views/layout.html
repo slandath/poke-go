@@ -10,44 +10,42 @@
         <nav class="navbar bg-body-tertiary" aria-label="Main">
             <div class="container">
                 <a class="navbar-brand fw-semibold" href="/">Poke-go</a>
-                <div class="d-flex align-items-center gap-1">
-                    <div class="dropdown theme-toggle">
-                        <button class="btn btn-link nav-link dropdown-toggle d-flex align-items-center" id="bd-theme" type="button" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme (auto)">
-                            <i class="bi bi-circle-half theme-icon-active fs-5" aria-hidden="true"></i>
-                            <span class="visually-hidden" id="bd-theme-text">Toggle theme</span>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="bd-theme-text">
-                            <li>
-                                <button type="button" class="dropdown-item d-flex align-items-center" data-bs-theme-value="light" aria-pressed="false">
-                                    <i class="bi bi-sun-fill me-2" data-icon="bi-sun-fill" aria-hidden="true"></i>
-                                    Light
-                                    <i class="bi bi-check2 ms-auto d-none" aria-hidden="true"></i>
-                                </button>
-                            </li>
-                            <li>
-                                <button type="button" class="dropdown-item d-flex align-items-center" data-bs-theme-value="dark" aria-pressed="false">
-                                    <i class="bi bi-moon-stars-fill me-2" data-icon="bi-moon-stars-fill" aria-hidden="true"></i>
-                                    Dark
-                                    <i class="bi bi-check2 ms-auto d-none" aria-hidden="true"></i>
-                                </button>
-                            </li>
-                            <li>
-                                <button type="button" class="dropdown-item d-flex align-items-center" data-bs-theme-value="auto" aria-pressed="true">
-                                    <i class="bi bi-circle-half me-2" data-icon="bi-circle-half" aria-hidden="true"></i>
-                                    Auto
-                                    <i class="bi bi-check2 ms-auto d-none" aria-hidden="true"></i>
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
-                    <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navDrawer" aria-controls="navDrawer" aria-label="Toggle navigation menu">
-                        <span class="navbar-toggler-icon"></span>
+                <div class="dropdown theme-toggle me-auto">
+                    <button class="btn btn-link nav-link dropdown-toggle d-flex align-items-center" id="bd-theme" type="button" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme (auto)" data-bs-title="Toggle theme">
+                        <i class="bi bi-circle-half theme-icon-active fs-5" aria-hidden="true"></i>
+                        <span class="visually-hidden" id="bd-theme-text">Toggle theme</span>
                     </button>
+                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="bd-theme-text">
+                        <li>
+                            <button type="button" class="dropdown-item d-flex align-items-center" data-bs-theme-value="light" aria-pressed="false">
+                                <i class="bi bi-sun-fill me-2" data-icon="bi-sun-fill" aria-hidden="true"></i>
+                                Light
+                                <i class="bi bi-check2 ms-auto d-none" aria-hidden="true"></i>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item d-flex align-items-center" data-bs-theme-value="dark" aria-pressed="false">
+                                <i class="bi bi-moon-stars-fill me-2" data-icon="bi-moon-stars-fill" aria-hidden="true"></i>
+                                Dark
+                                <i class="bi bi-check2 ms-auto d-none" aria-hidden="true"></i>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item d-flex align-items-center" data-bs-theme-value="auto" aria-pressed="true">
+                                <i class="bi bi-circle-half me-2" data-icon="bi-circle-half" aria-hidden="true"></i>
+                                Auto
+                                <i class="bi bi-check2 ms-auto d-none" aria-hidden="true"></i>
+                            </button>
+                        </li>
+                    </ul>
                 </div>
+                <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#navDrawer" aria-controls="navDrawer" aria-label="Toggle navigation menu" data-bs-title="Toggle navigation menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
                 <div class="offcanvas offcanvas-end" tabindex="-1" id="navDrawer" aria-labelledby="navDrawerLabel">
                     <div class="offcanvas-header">
                         <h2 class="offcanvas-title h5 mb-0" id="navDrawerLabel">Menu</h2>
-                        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close navigation"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close navigation menu" data-bs-title="Close navigation menu"></button>
                     </div>
                     <div class="offcanvas-body">
                         <nav aria-label="Site">
@@ -68,7 +66,7 @@
                         <p class="text-body-secondary small mt-3 mb-2">Signed in as {{.Name}}</p>
                         <form method="POST" action="/logout">
                             {{csrfField}}
-                            <button class="btn btn-secondary w-100" type="submit">Log out</button>
+                            <button class="btn btn-secondary w-100" type="submit" aria-label="Log out" data-bs-toggle="tooltip" data-bs-title="Log out"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>
                         </form>
                         {{end}}
                     </div>
@@ -79,7 +77,7 @@
             {{with session "status"}}
             <div class="alert alert-success alert-dismissible fade show" role="status">
                 {{.}}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss" data-bs-title="Dismiss"></button>
             </div>
             {{end}}
             {{block "content" .}}{{end}}
