@@ -1,16 +1,4 @@
-# Build the frontend assets.
-FROM node:24-alpine AS assets
-
-WORKDIR /app
-
-COPY package.json package-lock.json ./
-RUN npm ci
-
-COPY vite.config.ts tsconfig.json ./
-COPY resources ./resources
-RUN npm run build
-
-# Build the Go binary with the checked-in views and guides embedded.
+# Build the Go binary with the checked-in views, guides, and vendored assets.
 FROM golang:1.27-alpine AS build
 
 WORKDIR /src
@@ -31,8 +19,7 @@ RUN apk add --no-cache ca-certificates tzdata \
 WORKDIR /app
 
 COPY --from=build /out/app ./app
-COPY --from=assets /app/public/build ./public/build
-COPY public/favicon.ico ./public/favicon.ico
+COPY --from=build /src/public ./public
 
 RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs \
     && chown -R app:app storage public

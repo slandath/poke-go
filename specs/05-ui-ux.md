@@ -1,6 +1,7 @@
 # 05 — UI/UX Design — Draft
 
 **Status:** Accepted (2026-12-20)
+**Amendment (2026-12-21):** npm/Vite removed entirely — Bootstrap 5.3.9 + Icons 1.13.2 are vendored under `public/vendor/`, app CSS lives at `public/css/app.css`, toggler/tooltip JS at `public/js/main.js`, all linked with plain tags (no build step, Go-only toolchain).
 **Stack:** stock Bootstrap 5.3 + Bootstrap Icons, wired like mtgPrice; server-rendered Go templates, checked-in views
 **Supersedes:** nothing — first visual design spec; the four feature specs' behavior and acceptance are unchanged
 

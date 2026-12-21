@@ -1,4 +1,3 @@
-import bootstrap from 'bootstrap/dist/js/bootstrap.bundle.min.js';
 
 /* Initialize Bootstrap tooltips on icon-only controls and anything marked for a tooltip. */
 const initTooltips = () => {

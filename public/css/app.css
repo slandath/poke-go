@@ -1,5 +1,3 @@
-@import 'bootstrap/dist/css/bootstrap.min.css';
-@import 'bootstrap-icons/font/bootstrap-icons.min.css';
 
 /* Bootstrap docs color-mode toggler: show the check icon on the active option. */
 .theme-toggle .dropdown-menu .active .bi {

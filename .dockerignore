@@ -1,8 +1,6 @@
 .git
 .env
 .env.*
-node_modules
-public/build
 storage
 *.log
 .DS_Store
