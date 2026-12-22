@@ -28,13 +28,12 @@ func canAddPokemon(existing []string, name string) error {
 	return nil
 }
 
-// canEnshrine requires at least one mon. Pure for testing.
-func canEnshrine(memberCount int) error {
-	if memberCount == 0 {
-		return errors.New("team is empty")
+func pokemonUnavailableMessage(err error) string {
+	if errors.Is(err, pokeapi.ErrRateLimited) {
+		return "PokeAPI is rate-limiting requests. Please try again later."
 	}
 
-	return nil
+	return "Could not load Pokemon data right now. Please try again later."
 }
 
 type versionQuery struct {
@@ -48,7 +47,7 @@ func requestVersion(version string) (string, *web.Response) {
 		return normalized, nil
 	}
 
-	return "", web.Redirect("/teams").With("status", "Unknown game version.")
+	return "", web.Redirect("/teams").With("error", "Unknown game version.")
 }
 
 // activeTeam returns the user's active roster for a version, creating it.
@@ -98,12 +97,15 @@ type memberView struct {
 	DoubleDamageFrom []string
 	HalfDamageFrom   []string
 	NoDamageFrom     []string
+	// Unavailable marks a member whose PokeAPI details could not be loaded.
+	Unavailable bool
 }
 
 type indexPage struct {
 	Version  string
 	Versions []string
 	Members  []memberView
+	Error    string
 }
 
 func Index(r *web.Request) *web.Response {
@@ -135,7 +137,10 @@ func Index(r *web.Request) *web.Response {
 	for _, member := range members {
 		pokemon, damage, err := pokeapi.LookupCached(r, pokeapi.BaseURL(), member.Name)
 		if err != nil {
-			return web.Fail(err)
+			// Keep the member listed so it can still be removed.
+			page.Error = pokemonUnavailableMessage(err)
+			page.Members = append(page.Members, memberView{Name: member.Name, Unavailable: true})
+			continue
 		}
 		page.Members = append(page.Members, memberView{
 			Name:             pokemon.Name,
@@ -175,10 +180,10 @@ func Store(r *web.Request) *web.Response {
 
 	pokemon, _, err := pokeapi.LookupCached(r, pokeapi.BaseURL(), form.Pokemon)
 	if errors.Is(err, pokeapi.ErrNotFound) {
-		return web.Redirect("/teams?version="+version).With("status", "Pokemon not found.")
+		return web.Redirect("/teams?version="+version).With("error", "Pokemon not found.")
 	}
 	if err != nil {
-		return web.Fail(err)
+		return web.Redirect("/teams?version="+version).With("error", pokemonUnavailableMessage(err))
 	}
 
 	user := models.CurrentUser(r)
@@ -192,7 +197,7 @@ func Store(r *web.Request) *web.Response {
 		return failure
 	}
 	if err := canAddPokemon(existing, pokemon.Name); err != nil {
-		return web.Redirect("/teams?version="+version).With("status", err.Error()+".")
+		return web.Redirect("/teams?version="+version).With("error", err.Error()+".")
 	}
 
 	if err := model.Create(r, &models.TeamPokemon{TeamID: team.ID, Name: pokemon.Name}); err != nil {

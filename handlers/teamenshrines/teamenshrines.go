@@ -2,6 +2,7 @@ package teamenshrines
 
 import (
 	"context"
+	"errors"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -13,6 +14,15 @@ import (
 	"app/models"
 	"app/support/pokeapi"
 )
+
+// canEnshrine requires at least one mon. Pure for testing.
+func canEnshrine(memberCount int) error {
+	if memberCount == 0 {
+		return errors.New("Team is empty.")
+	}
+
+	return nil
+}
 
 type enshrineForm struct {
 	Version string `json:"version"`
@@ -38,7 +48,7 @@ func Store(r *web.Request) *web.Response {
 
 	version := pokeapi.NormalizeVersion(form.Version)
 	if version == "" {
-		return web.Redirect("/teams").With("status", "Unknown game version.")
+		return web.Redirect("/teams").With("error", "Unknown game version.")
 	}
 
 	user := models.CurrentUser(r)
@@ -48,7 +58,7 @@ func Store(r *web.Request) *web.Response {
 		WhereEq("status", models.TeamActive).
 		First(r)
 	if db.IsNotFound(err) {
-		return web.Redirect("/teams?version="+version).With("status", "Team is empty.")
+		return web.Redirect("/teams?version="+version).With("error", "Team is empty.")
 	}
 	if err != nil {
 		return web.Fail(err)
@@ -60,8 +70,8 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if count == 0 {
-		return web.Redirect("/teams?version="+version).With("status", "Team is empty.")
+	if err := canEnshrine(int(count)); err != nil {
+		return web.Redirect("/teams?version="+version).With("error", err.Error())
 	}
 
 	now := date.Now(r)

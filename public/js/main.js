@@ -13,6 +13,19 @@ if (document.readyState === 'loading') {
 }
 
 /*
+ * Bootstrap allows one component instance per element, so the theme tooltip sits
+ * on the dropdown's wrapper. Keep it out of the way while the menu is open.
+ */
+document.addEventListener('show.bs.dropdown', (event) => {
+    const tooltip = bootstrap.Tooltip.getInstance(event.target.closest('.theme-toggle'));
+    tooltip?.hide();
+    tooltip?.disable();
+});
+document.addEventListener('hidden.bs.dropdown', (event) => {
+    bootstrap.Tooltip.getInstance(event.target.closest('.theme-toggle'))?.enable();
+});
+
+/*
  * Color mode toggler from Bootstrap's docs (https://getbootstrap.com/docs/5.3/customize/color-modes/),
  * adapted to swap Bootstrap Icons font classes instead of SVG sprite references.
  *
@@ -84,7 +97,7 @@ if (document.readyState === 'loading') {
     });
 
     window.addEventListener('DOMContentLoaded', () => {
-        showActiveTheme(getPreferredTheme());
+        showActiveTheme(getStoredTheme() || 'auto');
 
         document.querySelectorAll('[data-bs-theme-value]').forEach((toggle) => {
             toggle.addEventListener('click', () => {

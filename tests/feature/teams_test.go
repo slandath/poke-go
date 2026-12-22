@@ -103,6 +103,21 @@ func TestEmptyTeamShowsEmptyMessage(t *testing.T) {
 		AssertSee("empty")
 }
 
+func TestGameSelectShowsCapitalizedNames(t *testing.T) {
+	client := tests.New(t)
+	user := createUser(t, client, nil)
+
+	client.ActingAs(user).Get("/teams?version=scarlet").AssertOK().
+		AssertSee(`<option value="scarlet" selected>Scarlet</option>`).
+		AssertSee(`<option value="firered">FireRed</option>`)
+
+	client.Get("/lookup").AssertOK().
+		AssertSee(`<option value="red" selected>Red</option>`)
+
+	client.ActingAs(user).Get("/hall-of-fame").AssertOK().
+		AssertSee(`<option value="heartgold">HeartGold</option>`)
+}
+
 func TestInvalidVersionRedirectsWithMessage(t *testing.T) {
 	client := tests.New(t)
 	user := createUser(t, client, nil)
@@ -262,4 +277,34 @@ func TestUsersCannotDeleteEachOthersMemorials(t *testing.T) {
 
 	signedIn := client.ActingAs(user)
 	signedIn.Delete(fmt.Sprintf("/hall-of-fame/%d", team.ID)).AssertStatus(404)
+}
+
+func TestPokeAPIOutageKeepsTheTeamUsable(t *testing.T) {
+	for status, message := range map[int]string{
+		429: "PokeAPI is rate-limiting requests.",
+		500: "Could not load Pokemon data right now.",
+	} {
+		client := tests.New(t)
+		user := createUser(t, client, nil)
+		seedTeam(t, client, user, "red", "Pikachu")
+		httpclienttest.New(client).Respond("pokeapi.co/*", httpclienttest.Status(status))
+
+		client.ActingAs(user).Get("/teams").AssertOK().
+			AssertSee(message).
+			AssertSee("Details unavailable.").
+			AssertSee(`action="/teams/Pikachu?version=red"`)
+
+		client.ActingAs(user).Post("/teams", addForm("red", "eevee")).
+			AssertRedirect("/teams?version=red").
+			AssertSee(message)
+	}
+}
+
+func TestInvalidSubmissionsShowAMessage(t *testing.T) {
+	client := tests.New(t)
+	user := createUser(t, client, nil)
+
+	client.ActingAs(user).WithHeader("Referer", "/teams").Post("/teams", url.Values{"pokemon": {"pikachu"}}).
+		AssertSee(`<div class="alert alert-danger" role="alert">`).
+		AssertSee("version field is required")
 }

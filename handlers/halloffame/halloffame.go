@@ -39,7 +39,7 @@ func Index(r *web.Request) *web.Response {
 	if filter.Version != "" {
 		version = pokeapi.NormalizeVersion(filter.Version)
 		if version == "" {
-			return web.Redirect("/hall-of-fame").With("status", "Unknown game version.")
+			return web.Redirect("/hall-of-fame").With("error", "Unknown game version.")
 		}
 	}
 
