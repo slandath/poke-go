@@ -60,7 +60,7 @@ func Index(r *web.Request) *web.Response {
 	version := pokeapi.NormalizeVersion(query.Version)
 	if version == "" {
 		if strings.TrimSpace(query.Version) != "" {
-			return web.Redirect("/lookup").With("status", "Unknown game version.")
+			return web.Redirect("/lookup").With("error", "Unknown game version.")
 		}
 		version = pokeapi.DefaultGameVersion
 	}

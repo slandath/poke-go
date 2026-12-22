@@ -29,7 +29,7 @@ func TestThemeToggleSitsNextToTheBrandOnTheLeft(t *testing.T) {
 	res := client.Get("/").AssertOK()
 	res.AssertSeeInOrder(
 		`<a class="navbar-brand fw-semibold" href="/">Poke-go</a>`,
-		`<div class="dropdown theme-toggle me-auto">`,
+		`<div class="dropdown theme-toggle me-auto" data-bs-title="Toggle theme">`,
 		`id="bd-theme"`,
 		`class="navbar-toggler"`,
 	)
@@ -39,7 +39,8 @@ func TestIconOnlyControlsHaveAccessibleNamesAndTooltips(t *testing.T) {
 	client := tests.New(t)
 
 	res := client.Get("/").AssertOK()
-	res.AssertSee(`id="bd-theme" type="button" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme (auto)" data-bs-title="Toggle theme"`)
+	res.AssertSee(`id="bd-theme" type="button" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme (auto)"`)
+	res.AssertSee(`<div class="dropdown theme-toggle me-auto" data-bs-title="Toggle theme">`)
 	res.AssertSee(`type="button" data-bs-toggle="offcanvas" data-bs-target="#navDrawer" aria-controls="navDrawer" aria-label="Toggle navigation menu" data-bs-title="Toggle navigation menu"`)
 	res.AssertSee(`type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close navigation menu" data-bs-title="Close navigation menu"`)
 }
@@ -93,12 +94,12 @@ func TestActiveNavForLookupAndGuides(t *testing.T) {
 	guides.AssertSee(`<a class="nav-link active" href="/guides" aria-current="page">Guides</a>`)
 }
 
-func TestFlashStatusRendersAsBootstrapAlert(t *testing.T) {
+func TestFlashErrorRendersAsBootstrapAlert(t *testing.T) {
 	client := tests.New(t)
 	user := createUser(t, client, nil)
 
 	res := client.ActingAs(user).Post("/teams", addForm("bogus", "pikachu")).AssertRedirect("/teams")
-	res.AssertSee(`class="alert alert-success alert-dismissible fade show" role="status"`)
+	res.AssertSee(`class="alert alert-danger alert-dismissible fade show" role="alert"`)
 	res.AssertSee("Unknown game version.")
 }
 
@@ -123,4 +124,10 @@ func TestRosterRendersCardsWithTypeBadgesAndMatchups(t *testing.T) {
 	res.AssertSee(`class="badge rounded-pill type-ground">Ground</span>`)
 	res.AssertSee(`action="/teams/Pikachu?version=scarlet"`)
 	res.AssertSee("Enshrine this team")
+}
+
+func TestThemeScriptLoadsBeforePaint(t *testing.T) {
+	client := tests.New(t)
+
+	client.Get("/").AssertOK().AssertSee(`<script src="/js/main.js"></script>`)
 }

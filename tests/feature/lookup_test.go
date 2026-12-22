@@ -193,7 +193,7 @@ func TestLookupShowsThreeRecommendationViewsForTeam(t *testing.T) {
 
 	res := client.ActingAs(user).Get("/lookup?name=pikachu&version=scarlet").AssertOK()
 	res.AssertSee("Team recommendations")
-	res.AssertSee("Using your scarlet team against Pikachu")
+	res.AssertSee("Using your Scarlet team against Pikachu")
 	res.AssertSee(`class="badge rounded-pill type-electric">Electric</span>`)
 	res.AssertSeeInOrder(
 		`<h3 class="h5 card-title">Defense-first</h3>`,
@@ -226,7 +226,7 @@ func TestRecommendationsUseCurrentGameTeamOnly(t *testing.T) {
 	stubScarletTeam(fake)
 
 	res := client.ActingAs(user).Get("/lookup?name=pikachu&version=scarlet").AssertOK()
-	res.AssertSee("Using your scarlet team against Pikachu")
+	res.AssertSee("Using your Scarlet team against Pikachu")
 	res.AssertSee("<strong>Graveler</strong>")
 	res.AssertDontSee("Charmander")
 	res.AssertDontSee("Squirtle")
