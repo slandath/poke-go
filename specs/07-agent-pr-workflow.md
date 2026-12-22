@@ -2,21 +2,25 @@
 
 **Status:** Accepted (2026-12-22). The workflow rule in `AGENTS.md` applies from merge; this spec becomes active in `specs/active.md` (for building `.coderabbit.yaml` and the `hold` label) once spec 06 is done.
 **Amendment (2026-12-22):** owner bottleneck review — the owner went through every place the specs stop for them, one by one, and decided each (decisions 4–6 and 9–12).
-**Stack:** GitHub PRs via `gh`, CodeRabbit GitHub app, CI from spec 06; one config file (`.coderabbit.yaml`), no app code
+**Amendment 2 (2026-12-22):** cross-repo rollout interview (owner decisions recorded in the owner's `~/Projects/AGENT-WORKFLOW.md`). GitHub native auto-merge replaces the agent's own merge call (decision 5), the owner channel is the `needs-owner` label (decision 6), and new decisions 13–16 cover the PR sweep, deploy verification and rollback. This spec is the template other repos copy.
+**Stack:** GitHub PRs via `gh`, CodeRabbit GitHub app, CI from spec 06, Railway auto-deploy from `main`; one config file (`.coderabbit.yaml`), no app code
 
 ## Goal
 
-Agents ship every change the same way without the owner driving each step: open a PR, apply CodeRabbit's review comments, and merge the PR once checks and review are clean. The owner is pulled in only for the cases listed under decision 6, and for the post-deploy login check in decision 12.
+Agents ship every change the same way without the owner driving each step: open a PR, apply CodeRabbit's review comments, let GitHub merge it once checks and review are clean, then confirm the Railway deploy works and roll it back if it doesn't. The owner is pulled in only through the `needs-owner` label, for the cases in decision 6, a failed deploy (decision 15), and the post-deploy login check in decision 12.
 
 ## Known facts
 
 - CodeRabbit is installed on `slandath/poke-go` (first seen on PR #3, 2026-12-22). It runs from its dashboard settings: profile **CHILL**, plan Advanced, "No configuration file from this repository applied" — the repo has no `.coderabbit.yaml`. mtgPrice has none either.
 - CodeRabbit's free OSS allowance is **1 included review per hour**; a second PR within the hour is skipped with "Review limit reached" (PR #4, 2026-12-22).
-- Branch protection on `main` (spec 06, decision 6): PR required, **no required reviews**, **all conversations resolved**, force pushes and deletion blocked, not enforced for admins. The `test` required check is added once spec 06 finishes.
+- Branch protection on `main` (spec 06, decision 6): PR required, **no required reviews**, **all conversations resolved**, `test` is the **required check** (set 2026-12-22), force pushes and deletion blocked, not enforced for admins.
+- Repo settings (2026-12-22): **auto-merge allowed**, head branches **deleted on merge**. Labels `hold` and `needs-owner` exist.
+- Railway: project `poke-go`, service `web`, environment `production`, deploys from `main` with **Wait for CI** on and healthcheck `/up`. Public URL `https://web-production-f3a1329e.up.railway.app`. Railway reports each deploy to GitHub as the commit status `poke-go - web` (`pending` → `success`/`failure`).
+- CodeRabbit also posts a `CodeRabbit` check on each PR; it is not required.
 - `test` comes from `ci.yml`, which a PR can change; with no required review, a PR could weaken the job and still pass (CodeRabbit finding on PR #3; spec 06 known limitation).
 - Agents run `gh` with the owner's account, so PRs they open are authored by the owner.
-- Checks on PRs: `test` (required once spec 06 finishes), `docker-build` (only for build-file changes), DCO, CodeQL.
-- Merge settings: merge, squash, and rebase all allowed; head branches are not deleted automatically.
+- Checks on PRs: `test` (required), `docker-build` (only for build-file changes), DCO, CodeQL.
+- Merge settings: merge, squash, and rebase all allowed.
 - The Dockerfile runs `migrate --force` on every container start, so a merged migration runs against production on the next deploy.
 
 ## Decisions
@@ -39,10 +43,10 @@ Agents ship every change the same way without the owner driving each step: open 
    - For PRs that change views or CSS, the screenshots from decision 11 are posted.
    - Nothing from decision 6 applies.
 
-   Merge with `gh pr merge <n> --squash --delete-branch`, keeping the PR title as the commit title. No review approval is required (owner direction 2026-12-22); never use `--admin` to skip a gate. After merging: update local `main`, delete the local branch, and report the PR link and merge SHA to the owner.
-6. **Stop and hand to the owner instead of merging** — leave the PR open, comment why on it, and tell the owner when (owner decisions 2026-12-22):
+   **Arm GitHub auto-merge last (amendment 2):** once every gate above passes, run `gh pr merge <n> --auto --squash --delete-branch`, keeping the PR title as the commit title. GitHub then merges as soon as the required checks are green. Auto-merge only waits for CI, not for CodeRabbit, so **before pushing any further commit to a PR with auto-merge on, run `gh pr merge <n> --disable-auto` first**, and arm it again only after that commit's review is clean. No review approval is required; never use `--admin` to skip a gate. After it merges: update local `main`, delete the local branch, and go on to decision 14.
+6. **Stop and hand to the owner instead of merging** — leave the PR open (auto-merge off), add the **`needs-owner`** label, and comment why on it (owner decisions 2026-12-22). The label is the only way agents reach the owner; never wait in chat. Stop when:
    - the PR changes the **`test` job in `ci.yml`** — its steps, triggers, or name (spec 06 known limitation);
-   - the PR or task changes **branch protection or other repo settings**, a workflow's **`permissions:`**, or anything about **secrets or credentials**. Other workflow edits, `docker.yml`, and `.coderabbit.yaml` changes auto-merge;
+   - the PR or task changes **branch protection or other repo settings**, **Railway service config** (decision 16), a workflow's **`permissions:`**, or anything about **secrets or credentials**. Other workflow edits, `docker.yml`, and `.coderabbit.yaml` changes auto-merge;
    - the PR **adds a new spec, accepts a spec, removes a decision, or changes `AGENTS.md`**, and the owner's approval of that change is not recorded in the PR body. Small spec edits (decision 9), checking acceptance boxes, and moving `specs/active.md` to the next spec auto-merge;
    - the PR adds a **migration that drops or renames a table or column, or deletes data**. Adding tables, columns, or indexes auto-merges;
    - CodeRabbit or CodeQL flags a **security problem the agent can't fix**;
@@ -54,33 +58,49 @@ Agents ship every change the same way without the owner driving each step: open 
 9. **Small scope changes are the agent's call (owner decision 2026-12-22)** — inside an already accepted spec, an agent may make a small scope change without asking: a clarification, an edge case, or a small UI tweak. It edits the spec (marking the line "agent decision, PR #n") and lists the change in the PR body. Not small, and needing the owner: a new feature, page, route, or data-model change; a new spec; accepting a spec; removing a decision; anything in decision 6.
 10. **Dependabot PRs (owner decision 2026-12-22)** — they get CodeRabbit and CI like any PR. Agents auto-merge **patch and minor** bumps once every decision 5 gate passes; **major** bumps stop (decision 6).
 11. **Visual checks by agents, with screenshots (owner decision 2026-12-22)** — for any PR that changes `resources/views/**`, `public/css/**`, or `public/js/**`, the agent runs the app and checks every affected page in light and dark mode at ~390px and desktop widths (plus the spec 05 visual checks those pages touch). It pushes the screenshots to the `pr-screenshots` branch (an orphan branch, never merged) under `pr-<n>/`, and posts a PR comment embedding them, with anything that looked wrong. The owner looks only if they want to.
-12. **Real login after auth changes (owner decision 2026-12-22)** — auth PRs (`handlers/sociallogin/`, `handlers/sessions/`, auth middleware or config) auto-merge like any other. After one deploys, the agent asks the owner to sign in once with GitHub and once with Discord. Agents never sign in with the owner's accounts. There is no one-time check of today's login; the first auth PR triggers the first one.
+12. **Real login after auth changes (owner decision 2026-12-22)** — auth PRs (`handlers/sociallogin/`, `handlers/sessions/`, auth middleware or config) auto-merge like any other. After one deploys, the agent opens an issue labeled `needs-owner` asking the owner to sign in once with GitHub and once with Discord. Agents never sign in with the owner's accounts. There is no one-time check of today's login; the first auth PR triggers the first one.
+13. **Sweep open PRs first (amendment 2)** — there is no scheduled agent; work moves only when a session runs. So every agent session in this repo starts with `gh pr list`. It takes each open PR (Dependabot or agent, oldest first, skipping `hold` and `needs-owner`) through decisions 3–6, then 14, before starting its own task. A PR that needs more than the agent can do in the session gets `needs-owner` with a comment saying where it stopped.
+14. **Verify the deploy (amendment 2)** — after a merge, the PR isn't done until production runs it:
+    - Wait for the Railway deployment of the merge SHA: `railway deployment list -p 6dca86d5-c34d-4849-9103-fd86fd482f8e -s web -e production --limit 5 --json`, and find the entry whose `meta.commitHash` is the merge SHA. Wait until its `status` is `SUCCESS`, checking every few minutes. With Wait for CI on, the deploy starts only after `test` passes on `main`.
+    - Then check, against `https://web-production-f3a1329e.up.railway.app`: `/up` → 200 containing `Application up`; `/` → 200 containing `Poke-go`; `/login` → 200 containing `Log in`; `/guides` → 200 containing `Game guides`; `/lookup` → 200 containing `Pokemon lookup`. A PR that adds a public page adds it to this list (small scope change, decision 9).
+    - If the deploy is `FAILED`/`CRASHED`, still not `SUCCESS` after 20 minutes, or any check fails twice 60 seconds apart, go to decision 15. Otherwise report the PR link, merge SHA and the check results.
+15. **Roll back, revert, open an issue (amendment 2, owner decision 2026-12-22)** — when decision 14 fails:
+    1. **Roll back production now.** Find the last good commit: the newest commit before the merge SHA on `main` whose Railway deployment was `SUCCESS`. Run `railway redeploy -p 6dca86d5-c34d-4849-9103-fd86fd482f8e -s web -e production --commit <good-sha> -y`, then re-run the decision 14 checks against it.
+    2. **Open the issue.** `gh issue create --label needs-owner` titled `Deploy of #<n> failed: <one-line cause>`, with the merge SHA, the failing deploy status or URLs (code and first lines of the body), the relevant `railway logs -p … -s web -e production --build` or `--deployment` lines (`--lines 100`), the rollback SHA, whether the rollback checks passed, and the revert PR link.
+    3. **Revert on `main`.** Branch `revert/pr-<n>` from `origin/main`, `git revert --no-edit <merge-sha>`, and open a PR `Revert "<original title>"` with `Refs #<issue>`. It goes through decisions 3–5 and auto-merges like any PR (a pure revert is not a decision 6 stop, even if the original PR was), so `main` matches production again.
+    4. **Freeze merges until the revert lands.** Until the revert is merged and deployed, arm no other PR in this repo, because any deploy from `main` would ship the broken commit again. If the rollback checks also fail, stop: label the issue `needs-owner` (already done) and say production is still broken in its first line.
+    Agents never fix forward in place of rolling back; a fix comes later as a new PR referencing the issue.
+16. **Railway config is the owner's (amendment 2)** — the only Railway writes agents make are the rollback redeploy in decision 15. Changing service settings, variables, start commands, healthchecks, domains or Wait for CI is a decision 6 stop, like repo settings.
 
 ## Scope
 
 In scope:
 - The "Pull Requests" section in `AGENTS.md` (decision 8) and its "Specs" rules for small scope changes (decision 9) and moving to the next spec.
 - `.coderabbit.yaml` per decision 7.
-- Create the `hold` label on the repo.
+- Create the `hold` and `needs-owner` labels on the repo (done 2026-12-22).
 - Create the `pr-screenshots` orphan branch on first use (decision 11).
+- Repo settings for native auto-merge: `allow_auto_merge` and delete-branch-on-merge on, `test` required (done by the owner's direction, 2026-12-22).
+- Railway Wait for CI on `web` (done 2026-12-22).
 
 Out of scope:
-- Changing branch protection (spec 06 owns it) or requiring CodeRabbit as a status check.
-- GitHub's native auto-merge (`allow_auto_merge`); agents merge with `gh` after checking the gates themselves.
-- Copilot code review (mtgPrice's ruleset) — CodeRabbit is the reviewer.
+- Requiring CodeRabbit as a status check (a rate-limited review would block merging with no fallback).
+- Copilot code review — CodeRabbit is the only reviewer.
 - Dependabot version-update config (`.github/dependabot.yml`); only Dependabot security PRs exist today.
+- A scheduled or always-on agent; decision 13 makes every session do the sweep instead.
 
 ## Acceptance
 
-- [ ] `AGENTS.md` has the "Pull Requests" section pointing to this spec, and its "Specs" section carries decision 9 and the move-to-next-spec rule.
+- [x] `AGENTS.md` has the "Pull Requests" section pointing to this spec, and its "Specs" section carries decision 9 and the move-to-next-spec rule (PR #4).
 - [ ] `.coderabbit.yaml` exists, CodeRabbit's summary on the next PR shows it applied, and the profile is CHILL.
-- [ ] On a real PR, an agent: opens it unprompted; implements or declines (with a reply) every CodeRabbit comment; resolves every thread; and merges by squash once all decision 5 gates pass, deleting the branch.
-- [ ] A PR that changes the `test` job in `ci.yml` (or anything else in decision 6) is left open with a comment explaining why, and the owner is told.
+- [ ] On a real PR, an agent: opens it unprompted; implements or declines (with a reply) every CodeRabbit comment; resolves every thread; and arms auto-merge only after the review is clean, so GitHub squash-merges once `test` passes and deletes the branch.
+- [ ] After that merge, the agent finds the Railway deployment of the merge SHA at `SUCCESS` and reports every decision 14 URL check passing.
+- [ ] A PR that changes the `test` job in `ci.yml` (or anything else in decision 6) is left open, unarmed, with a comment explaining why and the `needs-owner` label.
 - [ ] A rate-limited PR gets one `@coderabbitai review` request and, after 30 minutes without a review, merges with a note saying so.
 - [ ] A PR that changes a view has screenshots on the PR from the `pr-screenshots` branch before it merges.
 
 ## Checks
 
-- First PR after acceptance: read its timeline and confirm, in order, PR opened → CodeRabbit review → fix commits with thread replies → all threads resolved → squash merge without `--admin` → branch deleted.
-- `gh pr view <n> --json mergeStateStatus` before merging shows the PR mergeable with no review approval.
+- First PR after acceptance: read its timeline and confirm, in order, PR opened → CodeRabbit review → fix commits with thread replies → all threads resolved → auto-merge armed → squash merge without `--admin` → branch deleted → Railway deployment `SUCCESS` for the merge SHA → URL checks reported.
+- `gh pr view <n> --json mergeStateStatus` before arming shows the PR mergeable with no review approval.
+- Rollback drill (once, owner-approved): on a quiet day, run decision 15 step 1 against the current good SHA itself (a no-op redeploy) to confirm the command and the checks work.
 - Open a throwaway PR that changes a step in the `test` job; confirm the agent stops instead of merging, then close it.
