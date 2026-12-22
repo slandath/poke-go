@@ -1,6 +1,6 @@
-# 04 — GitHub + Discord Auth — Draft
+# 04 — GitHub + Discord Auth
 
-**Status:** Draft (project.md is Final; this spec needs acceptance)
+**Status:** Accepted (2026-12-22, owner; built and tested — unchecked acceptance boxes below are still open)
 **Stack:** stock Laravel Go auth (framework social login + registered OAuth2 provider pattern, per mtgPrice)
 
 ## Goal
