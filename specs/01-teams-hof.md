@@ -1,6 +1,6 @@
-# 01 — Teams + Hall of Fame — Draft
+# 01 — Teams + Hall of Fame
 
-**Status:** Draft (project.md is Final; this spec needs acceptance)
+**Status:** Accepted (2026-12-22, owner; built and tested — unchecked acceptance boxes below are still open)
 **Stack:** stock Laravel Go, server-rendered `resources/views`, Postgres, `go test ./...`
 
 ## Goal
