@@ -1,6 +1,9 @@
 package bootstrap
 
 import (
+	"context"
+	"text/template"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/auth/social"
@@ -22,6 +25,7 @@ import (
 	"app/resources"
 	"app/routes"
 	"app/services"
+	"app/support/pokeapi"
 )
 
 func Options() laravel.Options {
@@ -37,6 +41,9 @@ func Options() laravel.Options {
 			m.Web.Append(web.MiddlewareFunc(middleware.ShareNav))
 		},
 		Views: resources.Views,
+		ViewFuncs: func(context.Context) template.FuncMap {
+			return template.FuncMap{"gameVersion": pokeapi.GameVersionLabel}
+		},
 
 		Drivers:    []db.Driver{postgres.Driver},
 		Migrations: migrations.All,

@@ -117,7 +117,8 @@ func TestUnverifiedEmailsCannotSignUp(t *testing.T) {
 func TestCancelledLoginsReturnToLogin(t *testing.T) {
 	client := tests.New(t)
 
-	client.FakeSocialDenied(social.GitHub).Get("/auth/github/callback").AssertRedirect("/login")
+	client.FakeSocialDenied(social.GitHub).Get("/auth/github/callback").AssertRedirect("/login").
+		AssertSee("Login was cancelled.")
 }
 
 func TestUnknownProvidersAreNotFound(t *testing.T) {
@@ -140,4 +141,17 @@ func TestPeopleCanLogOut(t *testing.T) {
 	signedIn.Post("/logout", nil).AssertRedirect("/login")
 
 	client.Get("/login").AssertOK()
+}
+
+func TestSecondProviderLinksRegardlessOfEmailCase(t *testing.T) {
+	client := tests.New(t)
+	existing := createUser(t, client, func(user *models.User) {
+		user.Email = "Ash@Example.com"
+	})
+
+	client.FakeSocial(social.GitHub, githubProfile()).
+		Get("/auth/github/callback").AssertRedirect("/teams")
+
+	client.AssertDatabaseMissing("users", db.Values{"email": "ash@example.com"})
+	client.AssertDatabaseHas("users", db.Values{"id": existing.ID, "provider": "github"})
 }

@@ -3,7 +3,7 @@
 {{define "content"}}
 <div class="d-flex flex-wrap align-items-baseline gap-2 mb-3">
     <h1 class="h2 mb-0">Team</h1>
-    <span class="text-body-secondary">{{.Version}}</span>
+    <span class="text-body-secondary">{{gameVersion .Version}}</span>
 </div>
 
 <form method="GET" action="/teams" class="mb-4">
@@ -12,7 +12,7 @@
             <label for="version" class="form-label">Game</label>
             <select id="version" name="version" class="form-select" onchange="this.form.submit()">
                 {{range .Versions}}
-                <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{.}}</option>
+                <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{gameVersion .}}</option>
                 {{end}}
             </select>
         </div>
@@ -36,6 +36,10 @@
     </div>
 </section>
 
+{{if .Error}}
+<div class="alert alert-warning" role="alert">{{.Error}}</div>
+{{end}}
+
 <h2 class="h4">Roster</h2>
 {{if .Members}}
 <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-4">
@@ -55,6 +59,9 @@
                             {{range $type := .Types}}<span class="badge rounded-pill type-{{lower $type}}">{{$type}}</span>{{end}}
                         </span>
                     </h3>
+                    {{if .Unavailable}}
+                    <p class="text-body-secondary small mb-0">Details unavailable.</p>
+                    {{else}}
                     <details>
                         <summary>Match-ups</summary>
                         <div class="small mt-2">
@@ -72,6 +79,7 @@
                             </p>
                         </div>
                     </details>
+                    {{end}}
                 </div>
             </div>
             <div class="card-footer bg-transparent d-flex justify-content-end">
@@ -108,6 +116,6 @@
     </div>
 </section>
 {{else}}
-<p class="text-body-secondary">Your {{.Version}} team is empty. Add your first Pokemon above.</p>
+<p class="text-body-secondary">Your {{gameVersion .Version}} team is empty. Add your first Pokemon above.</p>
 {{end}}
 {{end}}

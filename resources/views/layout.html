@@ -8,14 +8,14 @@
         <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
         <link rel="stylesheet" href="/css/app.css">
         <script defer src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-        <script defer src="/js/main.js"></script>
+        <script src="/js/main.js"></script>
     </head>
     <body>
         <nav class="navbar bg-body-tertiary" aria-label="Main">
             <div class="container">
                 <a class="navbar-brand fw-semibold" href="/">Poke-go</a>
-                <div class="dropdown theme-toggle me-auto">
-                    <button class="btn btn-link nav-link dropdown-toggle d-flex align-items-center" id="bd-theme" type="button" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme (auto)" data-bs-title="Toggle theme">
+                <div class="dropdown theme-toggle me-auto" data-bs-title="Toggle theme">
+                    <button class="btn btn-link nav-link dropdown-toggle d-flex align-items-center" id="bd-theme" type="button" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme (auto)">
                         <i class="bi bi-circle-half theme-icon-active fs-5" aria-hidden="true"></i>
                         <span class="visually-hidden" id="bd-theme-text">Toggle theme</span>
                     </button>
@@ -82,6 +82,19 @@
             <div class="alert alert-success alert-dismissible fade show" role="status">
                 {{.}}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss" data-bs-title="Dismiss"></button>
+            </div>
+            {{end}}
+            {{with session "error"}}
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                {{.}}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss" data-bs-title="Dismiss"></button>
+            </div>
+            {{end}}
+            {{with errors}}
+            <div class="alert alert-danger" role="alert">
+                <ul class="mb-0">
+                    {{range .}}{{range .Messages}}<li>{{.}}</li>{{end}}{{end}}
+                </ul>
             </div>
             {{end}}
             {{block "content" .}}{{end}}

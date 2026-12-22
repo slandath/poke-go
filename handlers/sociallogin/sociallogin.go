@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"strings"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/auth/social"
@@ -22,7 +23,7 @@ func Redirect(r *web.Request) *web.Response {
 func Callback(r *web.Request) *web.Response {
 	profile, err := social.User(r, social.Provider(r.PathValue("provider")))
 	if errors.Is(err, social.ErrDenied) {
-		return web.Redirect("/login")
+		return web.Redirect("/login").With("error", "Login was cancelled.")
 	}
 	if err != nil {
 		return web.Fail(err)
@@ -33,7 +34,7 @@ func Callback(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if user == nil {
-		return web.Redirect("/login").With("status", "We couldn't confirm your email address.")
+		return web.Redirect("/login").With("error", "We couldn't confirm your email address.")
 	}
 
 	if err := auth.Login(r, user, true); err != nil {
@@ -60,7 +61,11 @@ func findOrCreateUser(ctx context.Context, profile *social.Profile) (*models.Use
 		return nil, nil
 	}
 
-	user, err := model.Query[models.User]().WhereEq("email", email).First(ctx)
+	// Providers can report the same address with different casing.
+	user, err := model.Query[models.User]().
+		WhereRaw("lower(email) = ?", strings.ToLower(email)).
+		OrderBy("id").
+		First(ctx)
 	if db.IsNotFound(err) {
 		now := date.Now(ctx)
 		user = models.User{

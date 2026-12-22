@@ -2,6 +2,7 @@
 
 **Status:** Accepted (2026-12-20)
 **Amendment (2026-12-21):** npm/Vite removed entirely — Bootstrap 5.3.9 + Icons 1.13.2 are vendored under `public/vendor/`, app CSS lives at `public/css/app.css`, toggler/tooltip JS at `public/js/main.js`, all linked with plain tags (no build step, Go-only toolchain).
+**Amendment (2026-12-22):** game versions display as proper game names (decision 10); slugs stay in URLs, forms, and storage.
 **Stack:** stock Bootstrap 5.3 + Bootstrap Icons, wired like mtgPrice; server-rendered Go templates, checked-in views
 **Supersedes:** nothing — first visual design spec; the four feature specs' behavior and acceptance are unchanged
 
@@ -44,6 +45,7 @@ Give poke-go a deliberate visual design so it reads as a finished companion tool
    - Team roster: responsive grid of cards, one per Pokémon — small sprite (~72px), name, type badges, a "Match-ups" expander (Bootstrap collapse or styled `<details>`), and a Remove button.
 8. **Scope: all pages in one pass** — layout + navbar + theme toggle, welcome, login, teams, Hall of Fame, lookup, and the guide dark-mode conversion together.
 9. **Button standard: icons, accessible names, tooltips** — buttons use Bootstrap Icons instead of visible text (the logout button is icon-only: `bi-box-arrow-right`). Every button must have an accessible name: icon-only buttons carry an `aria-label` naming the action, decorative icons are `aria-hidden="true"`, semantics are native `<button>`/`<a>` with the right `type`, focus stays visible, and all screen-reader best practices apply. Every icon-only button must also show a tooltip pop-up on hover and focus that says what the button does; the tooltip text matches the button's accessible name (e.g. logout: `aria-label="Log out"` + tooltip "Log out"). Tooltips use Bootstrap's Tooltip plugin (`data-bs-title`, initialized in `main.js`), never hand-rolled JavaScript. Icon-only navbar controls (theme toggle, hamburger, drawer close) and the logout button follow this standard; text-labeled buttons still present on older views are converted as those views are touched.
+10. **Game names, not slugs, in visible text** — wherever a game version is shown to the user (version selects on Teams, Lookup, and Hall of Fame; page headings; empty-team text; the recommendation line; memorial cards), it renders as the official game name (`firered` → "FireRed", `lets-go-pikachu` → "Let's Go, Pikachu!", `the-teal-mask-scarlet` → "The Teal Mask (Scarlet)"). Labels live in one map beside the version allowlist in `support/pokeapi/versions.go`, exposed to templates as `{{gameVersion .}}`; an unknown slug renders as the slug itself. Display only: `<option value>`, `?version=` URLs, form posts, validation, and stored rows keep the PokeAPI slug unchanged.
 
 ## Scope
 
@@ -54,6 +56,7 @@ In scope:
 - Restyle of every view: welcome, login (GitHub/Discord actions as Bootstrap buttons), lookup (search form, result card, matchup blocks, recommendations as cards in the existing 3-column/stacked grid), teams (version select, add form, roster card grid, enshrine form), Hall of Fame (version filter, memorial cards, delete button with confirm), error/status messages.
 - Guide views: action buttons → `.btn`, prev/next → Bootstrap pagination; guide CSS colors → Bootstrap CSS variables; dark-mode readable markdown (tables, code, blockquotes).
 - Per-type badge palette (18 types) as the only new visual asset, plus minimal CSS needed for the docs toggler's active check icon.
+- Game-name labels for every allowlisted version slug and a `gameVersion` template function (decision 10).
 
 Out of scope:
 - Custom brand palette, custom `--bs-*` overrides, custom fonts, logos/artwork, Pokedex animation, extra JS interactivity beyond Bootstrap's bundle (including its Tooltip plugin), the docs toggler, and their initialization.
@@ -74,9 +77,11 @@ Out of scope:
 - [x] `go test ./...` passes; `go build ./...` succeeds (amended 2026-12-22 by spec 06 for the Go-only toolchain); production container still serves pages (Railway deploy verified or local container smoke test).
 - [x] Theme toggle sits on the left side of the navbar immediately to the right of the **Poke-go** brand on every viewport; the hamburger stays on the right.
 - [x] Logout is an icon-only button (`bi-box-arrow-right`) with `aria-label="Log out"` and a Bootstrap tooltip reading "Log out" on hover/focus; icon-only navbar controls (theme toggle, hamburger, drawer close) have accessible names and matching tooltips.
+- [x] Teams, Lookup, and Hall of Fame show game names (e.g. "FireRed") in version selects, headings, and body text, while option values, URLs, and saved data still use the slug (e.g. `firered`).
 
 ## Checks
 
 - Go feature tests: signed-in layout contains Teams, Lookup, Guides, Hall of Fame, Log out in the drawer and no Log in link; signed-out layout contains Lookup, Guides, Log in and no Teams/Hall of Fame; active link carries `aria-current="page"`; there is no hand-rolled theme-toggle script (the toggle markup/behaviour comes from `main.js` importing the docs script); theme toggle comes immediately after the brand and before the hamburger; logout is an icon-only button with `aria-label="Log out"`, `data-bs-toggle="tooltip"`, `data-bs-title="Log out"`, and no visible text; icon-only navbar controls have `aria-label` + `data-bs-title`; flash status renders as `alert` with `role="status"`; error renders with `role="alert"`; lookup/roster/recommendations render `.badge` elements with type classes; existing feature tests for guides, teams, HOF, and auth still pass unchanged.
+- Game names: a feature test asserts the version selects on Teams, Lookup, and Hall of Fame render `<option value="<slug>">Game Name</option>` (e.g. `<option value="firered">FireRed</option>`); unit tests in `support/pokeapi` assert every allowlisted slug has a label that starts with a capital letter and that an unknown slug falls back to the slug.
 - Build checks (amended 2026-12-22 by spec 06 for the Go-only toolchain): `go build ./...` and `docker build .` succeed; `layout.html` links the vendored `public/vendor/bootstrap/bootstrap.min.css`, `public/vendor/bootstrap-icons/bootstrap-icons.min.css`, and `public/vendor/bootstrap/bootstrap.bundle.min.js`; `public/js/main.js` holds the tooltip init + color-mode script; `grep` confirms no `tailwindcss` and no hard-coded light colors left in `public/css/app.css`.
 - Manual visual checks (run the app, light + dark, 390px + desktop): toggle each option and reload; flip OS dark mode while in Auto; open drawer and navigate every page; hover/focus the theme toggle, hamburger, drawer close, and logout to confirm Bootstrap tooltips appear with the matching action text; confirm logout shows only its icon; check guide table/code readability; check lookup, roster, HOF, login, welcome.

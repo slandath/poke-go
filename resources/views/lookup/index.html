@@ -3,7 +3,7 @@
 {{define "content"}}
 <div class="d-flex flex-wrap align-items-baseline gap-2 mb-3">
     <h1 class="h2 mb-0">Pokemon lookup</h1>
-    <span class="text-body-secondary">{{.Version}}</span>
+    <span class="text-body-secondary">{{gameVersion .Version}}</span>
 </div>
 
 <form method="GET" action="/lookup" class="card card-body mb-4">
@@ -12,7 +12,7 @@
             <label for="version" class="form-label">Game</label>
             <select id="version" name="version" class="form-select" onchange="this.form.submit()">
                 {{range .Versions}}
-                <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{.}}</option>
+                <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{gameVersion .}}</option>
                 {{end}}
             </select>
         </div>
@@ -92,7 +92,7 @@
 {{if .Rankings}}
 <section aria-labelledby="team-recommendations" class="mb-4">
     <h2 id="team-recommendations" class="h3">Team recommendations</h2>
-    <p class="text-body-secondary">Using your {{.Version}} team against {{.OpponentName}} {{range $type := .OpponentTypes}}<span class="badge rounded-pill type-{{lower $type}}">{{$type}}</span> {{end}}</p>
+    <p class="text-body-secondary">Using your {{gameVersion .Version}} team against {{.OpponentName}} {{range $type := .OpponentTypes}}<span class="badge rounded-pill type-{{lower $type}}">{{$type}}</span> {{end}}</p>
     <div class="row row-cols-1 row-cols-md-3 g-3">
         {{range .Rankings}}
         <div class="col">

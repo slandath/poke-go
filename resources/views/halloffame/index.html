@@ -10,7 +10,7 @@
             <select id="version" name="version" class="form-select" onchange="this.form.submit()">
                 <option value="">All games</option>
                 {{range .Versions}}
-                <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{.}}</option>
+                <option value="{{.}}"{{if eq . $.Version}} selected{{end}}>{{gameVersion .}}</option>
                 {{end}}
             </select>
         </div>
@@ -23,7 +23,7 @@
     <div class="col">
         <article class="card h-100">
             <div class="card-body">
-                <h2 class="h5 card-title">{{if .Title}}{{.Title}}{{else}}Untitled{{end}} <small class="text-body-secondary fw-normal">({{.Version}}, {{.EnshrinedAt}})</small></h2>
+                <h2 class="h5 card-title">{{if .Title}}{{.Title}}{{else}}Untitled{{end}} <small class="text-body-secondary fw-normal">({{gameVersion .Version}}, {{.EnshrinedAt}})</small></h2>
                 {{if .Notes}}<p class="card-text">{{.Notes}}</p>{{end}}
                 <ul class="list-inline mb-0">
                     {{range .Members}}<li class="list-inline-item"><span class="badge text-bg-secondary">{{.}}</span></li>{{end}}
