@@ -20,6 +20,7 @@ Stock Laravel Go (`go.laravel.com`), server-rendered `resources/views/*.html` + 
 - Run app commands: `go run . <command>` (e.g. `go run . route:list`, `go run . migrate`), or `laravel <command>` if the CLI is installed
 - Vet Go: `go vet ./...`
 - Format Go: `gofmt -l .` / `gofmt -w .`
+- CI (`.github/workflows/ci.yml`) runs the same format, vet, and test commands against Postgres on every PR to `main`; its `test` job is the required check (spec 06).
 
 ## Conventions
 
