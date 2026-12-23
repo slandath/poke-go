@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Spec 07, decision 7: CodeRabbit's behavior lives in the repo, not only the dashboard.
+language: en-US
+reviews:
+  profile: chill
+  # Comments only. No approval is required to merge (spec 07, decision 5).
+  request_changes_workflow: false
+  high_level_summary: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!public/vendor/**"
+  path_instructions:
+    - path: "specs/**"
+      instructions: >-
+        specs/active.md names the governing spec; on conflict the active spec
+        wins over code and chat. Flag a spec edit that removes a decision or
+        widens scope beyond a small clarification (spec 07, decision 9).
+    - path: ".github/workflows/**"
+      instructions: >-
+        The `test` job in ci.yml is the required check. Flag any change that
+        weakens it: removed steps, narrowed triggers, renamed job, broader
+        permissions.
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "specs/**/*.md"
