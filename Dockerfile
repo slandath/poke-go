@@ -1,3 +1,4 @@
+# CI probe (spec 06): this comment only triggers docker-build; the PR is never merged.
 # Build the Go binary with the checked-in views, guides, and vendored assets.
 FROM golang:1.27-alpine AS build
 
