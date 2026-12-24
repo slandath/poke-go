@@ -11,7 +11,7 @@ import (
 func TestLayoutRendersBootstrapNavbarWithThemeToggle(t *testing.T) {
 	client := tests.New(t)
 
-	res := client.Get("/").AssertOK()
+	res := client.Get("/login").AssertOK()
 	res.AssertSee(`<nav class="navbar bg-body-tertiary" aria-label="Main">`)
 	res.AssertSee(`data-bs-toggle="offcanvas"`)
 	res.AssertSee(`id="navDrawer"`)
@@ -26,7 +26,7 @@ func TestLayoutRendersBootstrapNavbarWithThemeToggle(t *testing.T) {
 func TestThemeToggleSitsNextToTheBrandOnTheLeft(t *testing.T) {
 	client := tests.New(t)
 
-	res := client.Get("/").AssertOK()
+	res := client.Get("/login").AssertOK()
 	res.AssertSeeInOrder(
 		`<a class="navbar-brand fw-semibold" href="/">Poke-go</a>`,
 		`<div class="dropdown theme-toggle me-auto" data-bs-title="Toggle theme">`,
@@ -38,7 +38,7 @@ func TestThemeToggleSitsNextToTheBrandOnTheLeft(t *testing.T) {
 func TestIconOnlyControlsHaveAccessibleNamesAndTooltips(t *testing.T) {
 	client := tests.New(t)
 
-	res := client.Get("/").AssertOK()
+	res := client.Get("/login").AssertOK()
 	res.AssertSee(`id="bd-theme" type="button" aria-expanded="false" data-bs-toggle="dropdown" data-bs-display="static" aria-label="Toggle theme (auto)"`)
 	res.AssertSee(`<div class="dropdown theme-toggle me-auto" data-bs-title="Toggle theme">`)
 	res.AssertSee(`type="button" data-bs-toggle="offcanvas" data-bs-target="#navDrawer" aria-controls="navDrawer" aria-label="Toggle navigation menu" data-bs-title="Toggle navigation menu"`)
@@ -57,10 +57,10 @@ func TestLogoutButtonIsIconOnlyWithAriaLabelAndTooltip(t *testing.T) {
 func TestGuestDrawerLinks(t *testing.T) {
 	client := tests.New(t)
 
-	res := client.Get("/").AssertOK()
-	res.AssertSee(`<a class="nav-link" href="/lookup">Lookup</a>`)
-	res.AssertSee(`<a class="nav-link" href="/guides">Guides</a>`)
-	res.AssertSee(`<a class="nav-link" href="/login">Log in</a>`)
+	res := client.Get("/login").AssertOK()
+	res.AssertSee(`<a class="nav-link active" href="/login" aria-current="page">Log in</a>`)
+	res.AssertDontSee(`href="/lookup"`)
+	res.AssertDontSee(`href="/guides"`)
 	res.AssertDontSee(`href="/teams"`)
 	res.AssertDontSee(`href="/hall-of-fame"`)
 	res.AssertDontSee(`Log out`)
@@ -85,7 +85,7 @@ func TestSignedInDrawerLinksAndActivePage(t *testing.T) {
 }
 
 func TestActiveNavForLookupAndGuides(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 
 	lookup := client.Get("/lookup").AssertOK()
 	lookup.AssertSee(`<a class="nav-link active" href="/lookup" aria-current="page">Lookup</a>`)
@@ -104,7 +104,7 @@ func TestFlashErrorRendersAsBootstrapAlert(t *testing.T) {
 }
 
 func TestLookupErrorRendersAsAlert(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 	lookupFake(client).Respond("pokeapi.co/api/v2/pokemon/missingno", httpclienttest.Status(404))
 
 	client.Get("/lookup?name=missingno").AssertOK().
@@ -129,5 +129,5 @@ func TestRosterRendersCardsWithTypeBadgesAndMatchups(t *testing.T) {
 func TestThemeScriptLoadsBeforePaint(t *testing.T) {
 	client := tests.New(t)
 
-	client.Get("/").AssertOK().AssertSee(`<script src="/js/main.js"></script>`)
+	client.Get("/login").AssertOK().AssertSee(`<script src="/js/main.js"></script>`)
 }

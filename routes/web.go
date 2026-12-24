@@ -19,19 +19,20 @@ import (
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", welcome.Show)
-	route.Get("/lookup", lookup.Index).Name("lookup.index")
-	route.Get("/guides", guides.Index).Name("guides.index")
-	route.Get("/guides/{guide}", guides.Show).Name("guides.show")
-	route.Get("/guides/{guide}/{page...}", guides.ShowPage).Name("guides.page")
-
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
 		route.Get("/auth/{provider}/redirect", sociallogin.Redirect)
 		route.Get("/auth/{provider}/callback", sociallogin.Callback)
 	})
 
+	// Every page except login, OAuth and /up requires sign-in (spec 04).
+	// A new public page is a stop-list change: it needs owner approval.
 	signedIn := route.Middleware(auth.Authenticate{})
+	signedIn.Get("/", welcome.Show)
+	signedIn.Get("/lookup", lookup.Index).Name("lookup.index")
+	signedIn.Get("/guides", guides.Index).Name("guides.index")
+	signedIn.Get("/guides/{guide}", guides.Show).Name("guides.show")
+	signedIn.Get("/guides/{guide}/{page...}", guides.ShowPage).Name("guides.page")
 	signedIn.Post("/logout", sessions.Destroy).Name("logout")
 	signedIn.Get("/teams", teams.Index).Name("teams.index")
 	signedIn.Post("/teams", teams.Store).Name("teams.store")

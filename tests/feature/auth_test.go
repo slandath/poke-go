@@ -22,6 +22,15 @@ func createUser(t testing.TB, client *laraveltest.Client, mutate func(*models.Us
 	return &user
 }
 
+// signedInClient returns a test client signed in as a new user. Every page
+// except login, OAuth and /up requires sign-in.
+func signedInClient(t testing.TB) *laraveltest.Client {
+	t.Helper()
+	client := tests.New(t)
+
+	return client.ActingAs(createUser(t, client, nil))
+}
+
 func githubProfile() *social.Profile {
 	return &social.Profile{
 		ID:            "github-123",

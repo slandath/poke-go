@@ -111,7 +111,7 @@ func TestGameSelectShowsCapitalizedNames(t *testing.T) {
 		AssertSee(`<option value="scarlet" selected>Scarlet</option>`).
 		AssertSee(`<option value="firered">FireRed</option>`)
 
-	client.Get("/lookup").AssertOK().
+	client.ActingAs(user).Get("/lookup").AssertOK().
 		AssertSee(`<option value="red" selected>Red</option>`)
 
 	client.ActingAs(user).Get("/hall-of-fame").AssertOK().

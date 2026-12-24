@@ -1,6 +1,7 @@
 # 02 — Lookup + 3-Way Recommendation
 
 **Status:** Accepted (2026-12-22, owner; built and tested — unchecked acceptance boxes below are still open)
+**Amendment (2026-12-24, owner):** login wall: every page except login, OAuth and `/up` requires sign-in, and a signed-out visitor is redirected to `/login`. Lookup is signed-in only.
 **Stack:** stock Laravel Go, server-rendered, PokeAPI via cached server client
 
 ## Goal
@@ -33,6 +34,7 @@ Out of scope: base stats, abilities, moves, STAB, speed tiers, or any non-type w
 - [ ] Empty current-game team → lookup still works; recommendation panel shows "add to your team to get picks".
 - [ ] Opponent of another game has no effect — recommendations always use the current game's team.
 - [ ] PokeAPI outage/rate limit → user message + no 500; cached repeat search avoids refetch.
+- [x] Lookup is signed-in only: guest `GET /lookup` → 302 to `/login` (test: `TestGuestIsRedirectedToLogin`).
 
 ## Go test checks (`go test ./...`)
 

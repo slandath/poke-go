@@ -13,7 +13,6 @@ import (
 	"app/features"
 	"app/resources"
 	guidecontent "app/support/guides"
-	"app/tests"
 )
 
 var guideHrefPattern = regexp.MustCompile(`href="([^"]*)"`)
@@ -29,8 +28,8 @@ func guideFileURL(rel string) string {
 	return "/guides/" + guide + "/" + page
 }
 
-func TestGuidesIndexListsFireRedForGuests(t *testing.T) {
-	client := tests.New(t)
+func TestGuidesIndexListsFireRed(t *testing.T) {
+	client := signedInClient(t)
 
 	res := client.Get("/guides").AssertOK()
 	res.AssertSee("Game guides")
@@ -39,12 +38,10 @@ func TestGuidesIndexListsFireRedForGuests(t *testing.T) {
 	res.AssertSee("The complete 10-chapter walkthrough")
 	res.AssertDontSee("Pokemon Gold & Silver")
 	res.AssertDontSeeHTML(`href="/guides/gold"`)
-	res.AssertDontSee("Log out")
-	res.AssertSeeHTML(`<a class="nav-link" href="/login">Log in</a>`)
 }
 
 func TestGuideIndexRendersWalkthroughLinks(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 
 	res := client.Get("/guides/firered").AssertOK()
 	res.AssertSee("Pokemon FireRed & LeafGreen")
@@ -67,7 +64,7 @@ func TestGuideIndexRendersWalkthroughLinks(t *testing.T) {
 }
 
 func TestEveryCheckedInGuidePageRenders(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 	feature.Fake(client.Context(), features.Guides, true)
 
 	pages := 0
@@ -110,7 +107,7 @@ func TestEveryCheckedInGuidePageRenders(t *testing.T) {
 }
 
 func TestGuidePagesRenderContainersTablesAndCode(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 
 	first := client.Get("/guides/firered/walkthrough/first-badge").AssertOK()
 	first.AssertSee("Beginnings of Your Journey and the First Badge")
@@ -133,7 +130,7 @@ func TestGuidePagesRenderContainersTablesAndCode(t *testing.T) {
 }
 
 func TestGuidePagesHavePrevNextWithinWalkthrough(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 
 	first := client.Get("/guides/firered/walkthrough/first-badge").AssertOK()
 	first.AssertSeeHTML(`href="/guides/firered/walkthrough/second-badge" rel="next"`)
@@ -157,7 +154,7 @@ func TestGuidePagesHavePrevNextWithinWalkthrough(t *testing.T) {
 }
 
 func TestUnknownGuideAndPageReturn404WithFlagOff(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 
 	for _, path := range []string{
 		"/guides/unknown",
@@ -171,7 +168,7 @@ func TestUnknownGuideAndPageReturn404WithFlagOff(t *testing.T) {
 }
 
 func TestSecondGuideHiddenUntilGuidesFeatureFlagIsOn(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 
 	off := client.Get("/guides").AssertOK()
 	off.AssertSee("Pokemon FireRed & LeafGreen")
@@ -201,7 +198,11 @@ func TestSecondGuideHiddenUntilGuidesFeatureFlagIsOn(t *testing.T) {
 }
 
 func TestGuideInternalLinksResolve(t *testing.T) {
-	client := tests.New(t)
+	// Don't follow redirects, so a link that redirects is reported instead of
+	// passing as the page it lands on. The session cookie is shared.
+	client := signedInClient(t).WithoutRedirects()
+	// The layout's brand link goes to /, which sends a signed-in user to Teams.
+	expectedRedirects := map[string]string{"/": "/teams"}
 
 	// Start with the guide home and every FireRed page in the catalog.
 	catalog := guidecontent.NewCatalog(resources.Guides)
@@ -217,8 +218,9 @@ func TestGuideInternalLinksResolve(t *testing.T) {
 	}
 
 	type target struct {
-		status int
-		body   string
+		status   int
+		body     string
+		location string
 	}
 	fetched := map[string]target{}
 	fetch := func(path string) target {
@@ -226,7 +228,7 @@ func TestGuideInternalLinksResolve(t *testing.T) {
 			return got
 		}
 		res := client.Get(path)
-		got := target{status: res.Status, body: res.Body}
+		got := target{status: res.Status, body: res.Body, location: res.Header.Get("Location")}
 		fetched[path] = got
 		return got
 	}
@@ -255,7 +257,7 @@ func TestGuideInternalLinksResolve(t *testing.T) {
 			hrefs[path+"#"+u.Fragment] = raw
 			if _, seen := fetched[path]; !seen {
 				res := client.Get(path)
-				fetched[path] = target{status: res.Status, body: res.Body}
+				fetched[path] = target{status: res.Status, body: res.Body, location: res.Header.Get("Location")}
 			}
 		}
 
@@ -268,7 +270,7 @@ func TestGuideInternalLinksResolve(t *testing.T) {
 			hrefs[u.Path+"#"+u.Fragment] = raw
 			if _, seen := fetched[u.Path]; !seen {
 				res := client.Get(u.Path)
-				fetched[u.Path] = target{status: res.Status, body: res.Body}
+				fetched[u.Path] = target{status: res.Status, body: res.Body, location: res.Header.Get("Location")}
 			}
 		}
 	}
@@ -279,6 +281,12 @@ func TestGuideInternalLinksResolve(t *testing.T) {
 		got, ok := fetched[path]
 		if !ok {
 			got = fetch(path)
+		}
+		if want, ok := expectedRedirects[path]; ok {
+			if got.status < 300 || got.status > 399 || got.location != want {
+				t.Errorf("link %q from guide page: GET %s = %d to %q, want a redirect to %s", raw, path, got.status, got.location, want)
+			}
+			continue
 		}
 		if got.status != 200 {
 			t.Errorf("link %q from guide page: GET %s = %d, want 200", raw, path, got.status)

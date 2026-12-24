@@ -102,12 +102,11 @@ func Index(r *web.Request) *web.Response {
 }
 
 // loadRecommendations fills the three rankings from the signed-in user's
-// active team for the selected game. Guests and empty teams keep the lookup
-// result and see a prompt instead of picks.
+// active team for the selected game. An empty team keeps the lookup result and
+// sees a prompt instead of picks. The route requires sign-in, so user is set.
 func loadRecommendations(r *web.Request, version string, opponent pokeapi.Matchup, page *lookupPage) {
 	user := models.CurrentUser(r)
 	if user == nil {
-		page.NoTeamMessage = "Log in and add to your team to get picks."
 		return
 	}
 
