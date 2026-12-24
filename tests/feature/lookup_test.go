@@ -73,7 +73,7 @@ func stubScarletTeam(fake *httpclienttest.Fake) {
 }
 
 func TestLookupShowsPikachuMatchups(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 	fake := lookupFake(client)
 	stubElectricChart(fake)
 	stubPokemon(fake, "pikachu", "electric")
@@ -93,11 +93,11 @@ func TestLookupShowsPikachuMatchups(t *testing.T) {
 		`<h3 class="h6 text-uppercase text-body-secondary mb-2">Immune</h3>`,
 		`<p class="text-body-secondary mb-0">None</p>`,
 	)
-	res.AssertSee("Log in and add to your team to get picks.")
+	res.AssertSee("Add to your team to get picks.")
 }
 
 func TestLookupUnknownPokemonShowsNotFound(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 	fake := lookupFake(client)
 	fake.Respond("pokeapi.co/api/v2/pokemon/missingno", httpclienttest.Status(404))
 
@@ -146,7 +146,7 @@ func TestLookupUpstreamFailuresShowUserMessage(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			client := tests.New(t)
+			client := signedInClient(t)
 			fake := lookupFake(client)
 			tc.stub(fake)
 
@@ -158,7 +158,7 @@ func TestLookupUpstreamFailuresShowUserMessage(t *testing.T) {
 }
 
 func TestLookupCachesPokemonAndAvoidsSecondFetch(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 	fake := lookupFake(client)
 	stubElectricChart(fake)
 	stubPokemon(fake, "pikachu", "electric")
@@ -171,7 +171,7 @@ func TestLookupCachesPokemonAndAvoidsSecondFetch(t *testing.T) {
 }
 
 func TestLookupSharesTypeCacheAcrossPokemon(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 	fake := lookupFake(client)
 	stubElectricChart(fake)
 	stubPokemon(fake, "pikachu", "electric")
@@ -269,7 +269,7 @@ func TestLookupWithEmptyCurrentGameTeamShowsPrompt(t *testing.T) {
 }
 
 func TestLookupHandlesUnknownVersion(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 
 	client.Get("/lookup?version=bogus").AssertRedirect("/lookup").AssertSee("Unknown game version.")
 }

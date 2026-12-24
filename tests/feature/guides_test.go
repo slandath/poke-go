@@ -13,7 +13,6 @@ import (
 	"app/features"
 	"app/resources"
 	guidecontent "app/support/guides"
-	"app/tests"
 )
 
 var guideHrefPattern = regexp.MustCompile(`href="([^"]*)"`)
@@ -29,8 +28,8 @@ func guideFileURL(rel string) string {
 	return "/guides/" + guide + "/" + page
 }
 
-func TestGuidesIndexListsFireRedForGuests(t *testing.T) {
-	client := tests.New(t)
+func TestGuidesIndexListsFireRed(t *testing.T) {
+	client := signedInClient(t)
 
 	res := client.Get("/guides").AssertOK()
 	res.AssertSee("Game guides")
@@ -39,12 +38,10 @@ func TestGuidesIndexListsFireRedForGuests(t *testing.T) {
 	res.AssertSee("The complete 10-chapter walkthrough")
 	res.AssertDontSee("Pokemon Gold & Silver")
 	res.AssertDontSeeHTML(`href="/guides/gold"`)
-	res.AssertDontSee("Log out")
-	res.AssertSeeHTML(`<a class="nav-link" href="/login">Log in</a>`)
 }
 
 func TestGuideIndexRendersWalkthroughLinks(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 
 	res := client.Get("/guides/firered").AssertOK()
 	res.AssertSee("Pokemon FireRed & LeafGreen")
@@ -67,7 +64,7 @@ func TestGuideIndexRendersWalkthroughLinks(t *testing.T) {
 }
 
 func TestEveryCheckedInGuidePageRenders(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 	feature.Fake(client.Context(), features.Guides, true)
 
 	pages := 0
@@ -110,7 +107,7 @@ func TestEveryCheckedInGuidePageRenders(t *testing.T) {
 }
 
 func TestGuidePagesRenderContainersTablesAndCode(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 
 	first := client.Get("/guides/firered/walkthrough/first-badge").AssertOK()
 	first.AssertSee("Beginnings of Your Journey and the First Badge")
@@ -133,7 +130,7 @@ func TestGuidePagesRenderContainersTablesAndCode(t *testing.T) {
 }
 
 func TestGuidePagesHavePrevNextWithinWalkthrough(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 
 	first := client.Get("/guides/firered/walkthrough/first-badge").AssertOK()
 	first.AssertSeeHTML(`href="/guides/firered/walkthrough/second-badge" rel="next"`)
@@ -157,7 +154,7 @@ func TestGuidePagesHavePrevNextWithinWalkthrough(t *testing.T) {
 }
 
 func TestUnknownGuideAndPageReturn404WithFlagOff(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 
 	for _, path := range []string{
 		"/guides/unknown",
@@ -171,7 +168,7 @@ func TestUnknownGuideAndPageReturn404WithFlagOff(t *testing.T) {
 }
 
 func TestSecondGuideHiddenUntilGuidesFeatureFlagIsOn(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 
 	off := client.Get("/guides").AssertOK()
 	off.AssertSee("Pokemon FireRed & LeafGreen")
@@ -201,7 +198,7 @@ func TestSecondGuideHiddenUntilGuidesFeatureFlagIsOn(t *testing.T) {
 }
 
 func TestGuideInternalLinksResolve(t *testing.T) {
-	client := tests.New(t)
+	client := signedInClient(t)
 
 	// Start with the guide home and every FireRed page in the catalog.
 	catalog := guidecontent.NewCatalog(resources.Guides)
