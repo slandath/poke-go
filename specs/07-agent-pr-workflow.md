@@ -1,6 +1,6 @@
 # 07 — Agent PR Workflow: open, CodeRabbit review, auto-merge
 
-**Status:** Accepted (2026-12-22). The workflow rule in `AGENTS.md` applies from merge; this spec becomes active in `specs/active.md` (for building `.coderabbit.yaml` and the `hold` label) once spec 06 is done.
+**Status:** Accepted (2026-12-22). The workflow rule in `AGENTS.md` applies from merge; this spec becomes active in `specs/active.md` (for building `.coderabbit.yaml` and the `hold` label) once spec 06 is done. (Both were built before spec 06 closed, so on 2026-12-24 the owner moved `active.md` straight to spec 05's decision 11.)
 **Amendment (2026-12-22):** owner bottleneck review — the owner went through every place the specs stop for them, one by one, and decided each (decisions 4–6 and 9–12).
 **Amendment 2 (2026-12-22):** cross-repo rollout interview (owner decisions recorded in the owner's `~/Projects/AGENT-WORKFLOW.md`). GitHub native auto-merge replaces the agent's own merge call (decision 5), the owner channel is the `needs-owner` label (decision 6), and new decisions 13–16 cover the PR sweep, deploy verification and rollback. This spec is the template other repos copy.
 **Stack:** GitHub PRs via `gh`, CodeRabbit GitHub app, CI from spec 06, Railway auto-deploy from `main`; one config file (`.coderabbit.yaml`), no app code
@@ -95,9 +95,9 @@ Out of scope:
 ## Acceptance
 
 - [x] `AGENTS.md` has the "Pull Requests" section pointing to this spec, and its "Specs" section carries decision 9 and the move-to-next-spec rule (PR #4).
-- [ ] `.coderabbit.yaml` exists, CodeRabbit's summary on the next PR shows it applied, and the profile is CHILL.
+- [x] `.coderabbit.yaml` exists, CodeRabbit's summary on the next PR shows it applied, and the profile is CHILL (PR #6: review info lists `.coderabbit.yaml`, profile CHILL).
 - [ ] On a real PR, an agent: opens it unprompted; implements or declines (with a reply) every CodeRabbit comment; resolves every thread; and arms auto-merge only after the review is clean, so GitHub squash-merges once `test` passes and deletes the branch.
-- [ ] After that merge, the agent finds the Railway deployment of the merge SHA at `SUCCESS` and reports every decision 14 URL check passing.
+- [ ] After that merge, the agent finds the Railway deployment of the merge SHA at `SUCCESS` and reports every decision 14 URL check passing. (The deploy steps already worked on PR #6: deployment `547aa921`, all six checks passed, `Deploy verified:` comment. The box stays open because #6 merged without a clean re-review, so it wasn't "that merge".)
 - [ ] A PR that changes the `test` job in `ci.yml` (or anything else in decision 6) is left open, unarmed, with a comment explaining why and the `needs-owner` label.
 - [ ] A rate-limited PR gets one `@coderabbitai review` request and, after 30 minutes without a review, merges with a note saying so.
 - [ ] A PR that changes a view has screenshots on the PR from the `pr-screenshots` branch before it merges.
