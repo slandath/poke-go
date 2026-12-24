@@ -1,4 +1,6 @@
 package ciprobe
 
-// Probe exists only to prove CI fails on unformatted code (spec 06 check).
-func   Probe( ) int { return 1 }
+import "fmt"
+
+// Probe exists only to prove CI fails on a vet error (spec 06 check).
+func Probe() string { return fmt.Sprintf("%d", "not a number") }
