@@ -198,7 +198,11 @@ func TestSecondGuideHiddenUntilGuidesFeatureFlagIsOn(t *testing.T) {
 }
 
 func TestGuideInternalLinksResolve(t *testing.T) {
-	client := signedInClient(t)
+	// Don't follow redirects, so a link that redirects is reported instead of
+	// passing as the page it lands on. The session cookie is shared.
+	client := signedInClient(t).WithoutRedirects()
+	// The layout's brand link goes to /, which sends a signed-in user to Teams.
+	expectedRedirects := map[string]string{"/": "/teams"}
 
 	// Start with the guide home and every FireRed page in the catalog.
 	catalog := guidecontent.NewCatalog(resources.Guides)
@@ -214,8 +218,9 @@ func TestGuideInternalLinksResolve(t *testing.T) {
 	}
 
 	type target struct {
-		status int
-		body   string
+		status   int
+		body     string
+		location string
 	}
 	fetched := map[string]target{}
 	fetch := func(path string) target {
@@ -223,7 +228,7 @@ func TestGuideInternalLinksResolve(t *testing.T) {
 			return got
 		}
 		res := client.Get(path)
-		got := target{status: res.Status, body: res.Body}
+		got := target{status: res.Status, body: res.Body, location: res.Header.Get("Location")}
 		fetched[path] = got
 		return got
 	}
@@ -252,7 +257,7 @@ func TestGuideInternalLinksResolve(t *testing.T) {
 			hrefs[path+"#"+u.Fragment] = raw
 			if _, seen := fetched[path]; !seen {
 				res := client.Get(path)
-				fetched[path] = target{status: res.Status, body: res.Body}
+				fetched[path] = target{status: res.Status, body: res.Body, location: res.Header.Get("Location")}
 			}
 		}
 
@@ -265,7 +270,7 @@ func TestGuideInternalLinksResolve(t *testing.T) {
 			hrefs[u.Path+"#"+u.Fragment] = raw
 			if _, seen := fetched[u.Path]; !seen {
 				res := client.Get(u.Path)
-				fetched[u.Path] = target{status: res.Status, body: res.Body}
+				fetched[u.Path] = target{status: res.Status, body: res.Body, location: res.Header.Get("Location")}
 			}
 		}
 	}
@@ -276,6 +281,12 @@ func TestGuideInternalLinksResolve(t *testing.T) {
 		got, ok := fetched[path]
 		if !ok {
 			got = fetch(path)
+		}
+		if want, ok := expectedRedirects[path]; ok {
+			if got.status < 300 || got.status > 399 || got.location != want {
+				t.Errorf("link %q from guide page: GET %s = %d to %q, want a redirect to %s", raw, path, got.status, got.location, want)
+			}
+			continue
 		}
 		if got.status != 200 {
 			t.Errorf("link %q from guide page: GET %s = %d, want 200", raw, path, got.status)

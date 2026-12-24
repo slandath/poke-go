@@ -11,7 +11,7 @@ import (
 // Every page except login, OAuth and /up requires sign-in (spec 04). A new
 // public page is a stop-list change: it needs owner approval first.
 func TestGuestIsRedirectedToLogin(t *testing.T) {
-	client := tests.New(t)
+	client := tests.New(t).WithoutRedirects()
 
 	for _, path := range []string{
 		"/",
@@ -31,7 +31,7 @@ func TestGuestIsRedirectedToLogin(t *testing.T) {
 }
 
 func TestPublicPathsStayOpenToGuests(t *testing.T) {
-	client := tests.New(t)
+	client := tests.New(t).WithoutRedirects()
 
 	client.Get("/login").AssertOK().AssertSee("Log in")
 	client.Get("/up").AssertOK()
@@ -40,13 +40,13 @@ func TestPublicPathsStayOpenToGuests(t *testing.T) {
 }
 
 func TestScaffoldAPIRouteIsGone(t *testing.T) {
-	client := tests.New(t)
+	client := tests.New(t).WithoutRedirects()
 
 	client.Get("/api/version").AssertNotFound()
 }
 
 func TestLoginReturnsToIntendedPage(t *testing.T) {
-	client := tests.New(t)
+	client := tests.New(t).WithoutRedirects()
 
 	client.Get("/guides/firered/about").AssertRedirect("/login")
 
